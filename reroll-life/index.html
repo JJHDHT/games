@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Reroll Life</title>
+<meta name="description" content="회귀하면 다른 인생. 선택지를 굴려 인생을 바꾸는 병맛 방치형 게임">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reroll Life">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff7e0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <div class="lifeinfo"><span class="pill fun" id="lifeNo">1회차</span><span class="pill trait" id="traitPill"></span><span class="pill route" id="routePill" hidden></span></div>
+    <div class="money fun"><span id="money">0</span><span class="won">원</span></div>
+    <div class="rate">초당 <b id="rate">0</b>원 · 탭당 <b id="tapv">10</b>원<span class="boost" id="boost" hidden></span></div>
+    <div class="goal">
+      <div class="goalbar"><i id="goalFill"></i></div>
+      <div class="goaltext" id="goalText"></div>
+    </div>
+  </header>
+
+  <section class="stage" id="stage" aria-label="백수를 누르면 돈을 법니다">
+    <div class="bubble fun" id="bubble"></div>
+    <button class="banner fun" id="choiceBanner" hidden>🎲 운명의 선택이 도착했다!</button>
+    <div class="hero" id="hero">
+      <span class="prop" id="prop"></span>
+      <svg viewBox="0 -24 200 254" aria-hidden="true">
+        <ellipse class="acc acc-halo" cx="100" cy="-8" rx="42" ry="10" fill="none" stroke="#ffd43b" stroke-width="7"/>
+        <path d="M38 230 C38 172 60 140 100 140 C140 140 162 172 162 230 Z" fill="#2f9e44" stroke="#1d5e2a" stroke-width="4"/>
+        <path d="M54 172 L46 230" stroke="#fff" stroke-width="6"/>
+        <path d="M146 172 L154 230" stroke="#fff" stroke-width="6"/>
+        <path d="M100 152 L100 230" stroke="#1d5e2a" stroke-width="3"/>
+        <circle cx="100" cy="168" r="3" fill="#ced4da"/>
+        <path d="M78 145 L100 160 L122 145" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+        <ellipse cx="124" cy="198" rx="9" ry="6" fill="#e8a33d" opacity=".75"/>
+        <g class="acc acc-chain">
+          <path d="M72 148 Q100 204 128 148" fill="none" stroke="#f5b300" stroke-width="6" stroke-dasharray="1 6" stroke-linecap="round"/>
+          <circle cx="100" cy="180" r="11" fill="#ffd43b" stroke="#c48a00" stroke-width="3"/>
+          <text x="100" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="#8a6100">₩</text>
+        </g>
+        <ellipse cx="48" cy="98" rx="8" ry="11" fill="#ffd8a8" stroke="#2b2118" stroke-width="4"/>
+        <ellipse cx="152" cy="98" rx="8" ry="11" fill="#ffd8a8" stroke="#2b2118" stroke-width="4"/>
+        <ellipse cx="100" cy="94" rx="52" ry="50" fill="#ffd8a8" stroke="#2b2118" stroke-width="4"/>
+        <path d="M48 86 C40 50 64 28 86 38 C90 20 114 20 118 36 C138 24 162 46 152 84 C146 66 136 60 128 64 C124 52 112 56 108 62 C100 50 86 54 84 64 C74 58 58 66 48 86 Z" fill="#2b2118"/>
+        <path d="M106 30 C102 12 114 4 122 0" fill="none" stroke="#2b2118" stroke-width="4" stroke-linecap="round"/>
+        <g>
+          <ellipse cx="78" cy="98" rx="10" ry="6" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+          <circle cx="80" cy="100" r="3.5" fill="#2b2118"/>
+          <path d="M66 95 L90 95" stroke="#2b2118" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="122" cy="98" rx="10" ry="6" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+          <circle cx="124" cy="100" r="3.5" fill="#2b2118"/>
+          <path d="M110 95 L134 95" stroke="#2b2118" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <g class="acc acc-shades">
+          <rect x="62" y="88" width="34" height="20" rx="6" fill="#1a1a1a"/>
+          <rect x="104" y="88" width="34" height="20" rx="6" fill="#1a1a1a"/>
+          <path d="M96 94 L104 94" stroke="#1a1a1a" stroke-width="4"/>
+          <path d="M67 92 L76 92" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+        </g>
+        <path d="M99 102 q-7 10 2 13" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+        <path d="M84 124 Q100 132 118 118" fill="none" stroke="#2b2118" stroke-width="4" stroke-linecap="round"/>
+        <path d="M113 124 q2 9 0 14" stroke="#74c0fc" stroke-width="4" stroke-linecap="round"/>
+        <g fill="#8d7b6a">
+          <circle cx="88" cy="136" r="1.6"/><circle cx="96" cy="139" r="1.6"/><circle cx="104" cy="139" r="1.6"/>
+          <circle cx="112" cy="136" r="1.6"/><circle cx="92" cy="133" r="1.6"/><circle cx="108" cy="133" r="1.6"/>
+        </g>
+        <ellipse cx="66" cy="114" rx="8" ry="4" fill="#ff8787" opacity=".45"/>
+        <rect x="122" y="108" width="22" height="9" rx="4" fill="#ffc9a0" stroke="#d9a37a" stroke-width="2" transform="rotate(-20 133 112)"/>
+        <path class="acc acc-crown" d="M64 46 L72 12 L87 32 L100 4 L113 32 L128 12 L136 46 Z" fill="#ffd43b" stroke="#c48a00" stroke-width="4" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="hint" id="hint">백수를 마구 누르세요!</div>
+  </section>
+
+  <nav class="tabs fun" id="tabs">
+    <button class="tab on" data-pane="gens">돈벌이</button>
+    <button class="tab" data-pane="ups">업그레이드<i class="dot" id="upsDot" hidden></i></button>
+    <button class="tab" data-pane="life">인생<i class="dot" id="lifeDot" hidden></i></button>
+    <button class="tab" data-pane="etc">기타</button>
+  </nav>
+
+  <section class="panel" id="panel">
+    <div class="pane" id="pane-gens">
+      <div class="buyamt" id="buyamt">
+        <button data-n="1" class="on">×1</button><button data-n="10">×10</button><button data-n="-1">MAX</button>
+      </div>
+      <ul class="list" id="gens"></ul>
+    </div>
+    <div class="pane" id="pane-ups" hidden>
+      <ul class="list" id="ups"></ul>
+    </div>
+    <div class="pane" id="pane-life" hidden></div>
+    <div class="pane" id="pane-etc" hidden>
+      <div class="card">
+        <h3 class="fun">통계</h3>
+        <dl class="stats" id="stats"></dl>
+      </div>
+      <div class="card">
+        <h3 class="fun">설정</h3>
+        <label class="row"><span>효과음</span><input type="checkbox" id="soundToggle"></label>
+        <button class="btn danger" id="resetBtn">처음부터 다시 하기 (모든 기록 삭제)</button>
+      </div>
+      <p class="credit">Reroll Life · 회귀하면 다른 인생 · v1.0</p>
+    </div>
+  </section>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="modal" id="modal" hidden>
+  <div class="dialog" id="dialog">
+    <h2 class="fun" id="mTitle"></h2>
+    <div class="mbody" id="mBody"></div>
+    <div class="mbtns" id="mBtns"></div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

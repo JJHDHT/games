@@ -1,0 +1,17 @@
+{
+  "name": "Reroll Life - 회귀하면 다른 인생",
+  "short_name": "Reroll Life",
+  "description": "선택지를 굴려 인생을 바꾸는 병맛 방치형 게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7e0",
+  "theme_color": "#fff7e0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

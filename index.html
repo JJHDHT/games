@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Games</title>
+<link rel="icon" type="image/png" href="reroll-life/icons/icon-192.png">
+<style>
+:root{--bg:#fff7e0;--ink:#2b2118;--muted:#7a6a58;--card:#fffdf6;--line:#efdfbf}
+@media (prefers-color-scheme:dark){:root{--bg:#16130f;--ink:#f1e9dd;--muted:#a89a88;--card:#211c16;--line:#3a3127}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  padding:calc(24px + env(safe-area-inset-top)) 16px 32px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:26px;margin:0 0 16px}
+a.game{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;color:inherit;text-decoration:none}
+a.game:hover{border-color:var(--ink)}
+a.game img{width:64px;height:64px;border-radius:14px;flex:none}
+.t{font-size:18px;font-weight:700}
+.d{font-size:14px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎮 Games</h1>
+  <a class="game" href="reroll-life/">
+    <img src="reroll-life/icons/icon-192.png" alt="">
+    <div><div class="t">Reroll Life</div><div class="d">회귀하면 다른 인생. 선택지를 굴려 인생을 바꾸는 병맛 방치형 게임</div></div>
+  </a>
+</main>
+</body>
+</html>
