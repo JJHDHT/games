@@ -41,11 +41,18 @@ function pct(x, digits = 2) { return x == null || isNaN(x) ? '-' : (x > 0 ? '+' 
 function tone(x) { return x > 0 ? 'up' : x < 0 ? 'down' : ''; }
 // 축 눈금: 눈금 간격(step)에 맞춰 소수 자릿수를 정해 같은 글자가 반복되지 않게
 function axisMoney(n, m = state.market, step = 0) {
-  const dec = (unit) => !step ? 0 : Math.max(0, Math.min(2, Math.ceil(-Math.log10(step / unit) - 1e-9)));
+  const dec = (unit) => decimalsFor(step / unit);
   if (m === 'us') return n >= 1000 ? '$' + (n / 1000).toFixed(dec(1000)) + 'k' : '$' + n.toFixed(dec(1));
   return (n / 1e4).toLocaleString('ko-KR', { minimumFractionDigits: dec(1e4), maximumFractionDigits: dec(1e4) }) + '만';
 }
-const pctTick = (v, step) => pct(v, Math.max(0, Math.min(2, Math.ceil(-Math.log10(step * 100) - 1e-9))));
+// 눈금 간격을 정확히 쓰는 데 필요한 소수 자릿수 (0.25 → 2, 0.5 → 1, 2 → 0)
+function decimalsFor(x) {
+  if (!x) return 0;
+  let d = 0;
+  while (d < 3 && Math.abs(Math.round(x * 10 ** d) - x * 10 ** d) > 1e-6) d++;
+  return d;
+}
+const pctTick = (v, step) => pct(v, decimalsFor(step * 100));
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 function when(ts) {
   const d = new Date(ts);
