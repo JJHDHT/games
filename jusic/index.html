@@ -48,12 +48,15 @@
       <div class="card chart-card">
         <div class="card-head">
           <h2>자산 추이</h2>
+          <button type="button" class="chip-toggle" id="compareBtn" aria-pressed="false">지수 비교</button>
           <div class="chips" id="ranges">
             <button data-range="7">1주</button><button data-range="30">1개월</button>
             <button data-range="90">3개월</button><button data-range="0" class="on">전체</button>
           </div>
         </div>
+        <div class="legend" id="legend" hidden></div>
         <div class="chart" id="chart"></div>
+        <div class="chart-note" id="chartNote"></div>
         <details class="table-view">
           <summary>표로 보기</summary>
           <table><thead><tr><th>날짜</th><th class="num">총자산</th><th class="num">전일 대비</th></tr></thead><tbody id="eqTable"></tbody></table>
@@ -66,6 +69,21 @@
       <div class="card">
         <div class="card-head"><h2>보유 종목</h2></div>
         <div id="positions"></div>
+      </div>
+    </section>
+
+    <section class="panel" data-tab="symbols">
+      <div class="sym-grid">
+        <div class="card">
+          <div class="card-head"><h2>오늘의 신호</h2><span class="label" id="signalsTs"></span></div>
+          <p class="help small">20일선이 60일선 위면 상승 추세예요. 상승 추세인 종목만 사고, 하락 추세로 바뀌면 팔아요.</p>
+          <div id="signals"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 id="symTitle">종목 차트</h2></div>
+          <div class="legend" id="symLegend" hidden></div>
+          <div class="chart" id="symChart"></div>
+        </div>
       </div>
     </section>
 
@@ -105,6 +123,7 @@
   <nav class="tabbar" aria-label="화면">
     <button data-goto="home" class="on"><span>◎</span>홈</button>
     <button data-goto="positions"><span>▤</span>보유</button>
+    <button data-goto="symbols"><span>∿</span>종목</button>
     <button data-goto="trades"><span>⇄</span>내역</button>
     <button data-goto="settings"><span>⚙</span>설정</button>
   </nav>

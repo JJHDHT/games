@@ -18,6 +18,8 @@ const state = {
   demo: false,
   data: { us: null, kr: null },
   tab: 'home',
+  compare: LS.get('compare') === '1',
+  symbol: null,
 };
 
 const $ = id => document.getElementById(id);
@@ -134,7 +136,8 @@ function render() {
     $('updated').textContent = '';
   }
 
-  renderChart(pts, m);
+  renderChart(pts, m, d);
+  renderSymbols(d, m);
   renderTable(pts, m);
   renderPositions(d, m);
   renderTrades(d, m);
@@ -152,69 +155,198 @@ function niceStep(span, n) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
 }
 
-function renderChart(all, m) {
+// 공용 꺾은선 차트. series: [{name, cls, vals(숫자|null)}], 첫 series 가 주 계열
+function lineChart(box, { dates, series, yTick, tip, markers = [], area = false, label = '차트' }) {
+  const W = box.clientWidth || 320, H = box.clientHeight || 220;
+  const pad = { l: 54, r: 10, t: 12, b: 24 };
+  const n = dates.length;
+  const all = series.flatMap(s => s.vals).filter(v => v != null);
+  if (!n || !all.length) return false;
+
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const span0 = Math.max(Math.abs(hi), Math.abs(lo), 1e-9);
+  if (hi - lo < span0 * 0.002) { const c = (hi + lo) / 2, h = Math.max(span0 * 0.005, 0.001); lo = c - h; hi = c + h; }
+  const step = niceStep(hi - lo, 4);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = i => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : i * (W - pad.l - pad.r) / (n - 1));
+  const y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+
+  let g = '';
+  for (let k = 0, v = lo; v <= hi + step / 2; k++, v = lo + k * step) {
+    g += `<line class="${k === 0 ? 'baseline' : 'gridline'}" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text class="tick" x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(yTick(v))}</text>`;
+  }
+  const nLabels = Math.min(n, W < 500 ? 4 : 6), shown = new Set();
+  for (let k = 0; k < nLabels; k++) {
+    const i = nLabels === 1 ? 0 : Math.round(k * (n - 1) / (nLabels - 1));
+    if (shown.has(i)) continue; shown.add(i);
+    const anchor = n === 1 ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+    g += `<text class="tick" x="${x(i)}" y="${H - 6}" text-anchor="${anchor}">${shortDate(dates[i])}</text>`;
+  }
+  const pathOf = vals => {
+    let d = '', pen = false;
+    vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+    return d;
+  };
+  let body = '';
+  const main = series[0];
+  if (area && n > 1) {
+    const first = main.vals.findIndex(v => v != null);
+    body += `<path class="area" d="${pathOf(main.vals)}L${x(n - 1)},${y(lo)}L${x(first)},${y(lo)}Z"/>`;
+  }
+  for (const s of series.slice().reverse()) body += `<path class="series ${s.cls}" d="${pathOf(s.vals)}"/>`;
+  let lastI = -1;
+  main.vals.forEach((v, i) => { if (v != null) lastI = i; });
+  if (lastI >= 0) body += `<circle class="dot ${main.cls}" cx="${x(lastI)}" cy="${y(main.vals[lastI])}" r="4"/>`;
+  for (const mk of markers) {
+    const v = main.vals[mk.i]; if (v == null) continue;
+    const cx = x(mk.i), cy = y(v), s = 6;
+    body += mk.side === 'buy'
+      ? `<path class="mk buy" d="M${cx},${cy + 5}l${s},${s * 1.6}h${-2 * s}z"/>`
+      : `<path class="mk sell" d="M${cx},${cy - 5}l${s},${-s * 1.6}h${-2 * s}z"/>`;
+  }
+  const hoverDots = series.map((s, k) => `<circle class="dot ${s.cls}" data-k="${k}" r="4.5"/>`).join('');
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}${body}
+    <g class="hover" visibility="hidden"><line class="cross" y1="${pad.t}" y2="${H - pad.b}"/>${hoverDots}</g></svg>`;
+
+  const svg = box.querySelector('svg'), hov = svg.querySelector('.hover'), tipEl = $('tooltip');
+  const show = e => {
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (W / r.width);
+    const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((px - pad.l) / ((W - pad.l - pad.r) / (n - 1)))));
+    const line = hov.querySelector('.cross'); line.setAttribute('x1', x(i)); line.setAttribute('x2', x(i));
+    let topY = H;
+    hov.querySelectorAll('circle').forEach(c => {
+      const v = series[+c.dataset.k].vals[i];
+      c.setAttribute('visibility', v == null ? 'hidden' : 'visible');
+      if (v != null) { c.setAttribute('cx', x(i)); c.setAttribute('cy', y(v)); topY = Math.min(topY, y(v)); }
+    });
+    hov.setAttribute('visibility', 'visible');
+    tipEl.innerHTML = tip(i); tipEl.hidden = false;
+    const tw = tipEl.offsetWidth, sx = r.left + x(i) * (r.width / W);
+    tipEl.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, sx - tw / 2)) + 'px';
+    tipEl.style.top = Math.max(8, r.top + topY * (r.height / H) - tipEl.offsetHeight - 14) + 'px';
+  };
+  const hide = () => { hov.setAttribute('visibility', 'hidden'); tipEl.hidden = true; };
+  svg.addEventListener('pointermove', show);
+  svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', hide);
+  svg.addEventListener('pointercancel', hide);
+  return true;
+}
+
+// 날짜 목록에 맞춰 종가 정렬 (그 날짜 또는 그 이전의 마지막 종가)
+function alignCloses(dates, rows) {
+  if (!rows?.length) return dates.map(() => null);
+  let j = -1;
+  return dates.map(d => { while (j + 1 < rows.length && rows[j + 1][0] <= d) j++; return j >= 0 ? rows[j][1] : null; });
+}
+function alignIndex(dates, d) { let k = null; dates.forEach((x, i) => { if (x <= d) k = i; }); return k; }
+function spanOf(...arrs) { const v = arrs.flat().filter(x => x != null); return v.length ? Math.max(...v) - Math.min(...v) : 0; }
+const BENCH_NAMES = { SPY: 'S&P500', '069500': 'KOSPI200' };
+const benchName = (s, m) => BENCH_NAMES[s] || name(s, m) || s || '지수';
+
+function renderChart(all, m, d) {
   const box = $('chart');
   let pts = all;
   if (state.range && all.length) {
     const cut = new Date(Date.parse(all.at(-1).date) - state.range * 86400000).toISOString().slice(0, 10);
     pts = all.filter(p => p.date >= cut);
   }
-  const W = box.clientWidth || 320, H = box.clientHeight || 220;
-  const pad = { l: 52, r: 10, t: 10, b: 24 };
-  if (!pts.length) { box.innerHTML = '<div class="empty">아직 기록이 없어요.<br>자동 실행이 쌓이면 여기에 자산 추이가 그려져요.</div>'; box.onpointermove = null; return; }
+  const bm = d?.benchmark || (m === 'us' ? 'SPY' : '069500'), bmRows = d?.closes?.[bm];
+  const cmpBtn = $('compareBtn');
+  cmpBtn.textContent = benchName(bm, m) + ' 비교';
+  cmpBtn.classList.toggle('on', state.compare);
+  cmpBtn.setAttribute('aria-pressed', state.compare);
+  $('legend').hidden = !state.compare;
+  $('chartNote').textContent = '';
 
-  let lo = Math.min(...pts.map(p => p.equity)), hi = Math.max(...pts.map(p => p.equity));
-  if (hi - lo < hi * 0.002) { const c = (hi + lo) / 2, h = Math.max(c * 0.005, 1); lo = c - h; hi = c + h; }
-  const step = niceStep(hi - lo, 4);
-  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-  const x = i => pad.l + (pts.length === 1 ? (W - pad.l - pad.r) / 2 : i * (W - pad.l - pad.r) / (pts.length - 1));
-  const y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+  if (!pts.length) { box.innerHTML = '<div class="empty">아직 기록이 없어요.<br>자동 실행이 쌓이면 여기에 자산 추이가 그려져요.</div>'; return; }
+  const dates = pts.map(p => p.date);
 
-  let g = '';
-  for (let v = lo; v <= hi + step / 2; v += step) {
-    g += `<line class="${v === lo ? 'baseline' : 'gridline'}" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/>`;
-    g += `<text class="tick" x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(axisMoney(v, m))}</text>`;
+  if (state.compare) {
+    const base = pts[0].equity, bmv = alignCloses(dates, bmRows), b0 = bmv.find(v => v != null);
+    const mine = pts.map(p => p.equity / base - 1);
+    const theirs = b0 ? bmv.map(v => v == null ? null : v / b0 - 1) : dates.map(() => null);
+    $('legend').innerHTML = `<span><i class="sw s-equity"></i>내 계좌</span><span><i class="sw s-bench"></i>${esc(benchName(bm, m))}</span>`;
+    if (!b0) $('chartNote').textContent = '지수 시세가 아직 기록되지 않았어요. 다음 실행부터 비교선이 나와요.';
+    const digits = spanOf(mine, theirs) < 0.04 ? 1 : 0;
+    lineChart(box, {
+      dates, label: '내 계좌와 지수 수익률 비교',
+      series: [{ name: '내 계좌', cls: 's-equity', vals: mine }, { name: benchName(bm, m), cls: 's-bench', vals: theirs }],
+      yTick: v => pct(v, digits),
+      tip: i => `<div class="t">${dates[i].replace(/-/g, '.')}</div>` +
+        `<div><i class="sw s-equity"></i>내 계좌 <b class="${tone(mine[i])}">${pct(mine[i])}</b></div>` +
+        (theirs[i] != null ? `<div><i class="sw s-bench"></i>${esc(benchName(bm, m))} <b class="${tone(theirs[i])}">${pct(theirs[i])}</b></div>` : ''),
+    });
+  } else {
+    lineChart(box, {
+      dates, area: true, label: '자산 추이 차트',
+      series: [{ name: '총자산', cls: 's-equity', vals: pts.map(p => p.equity) }],
+      yTick: v => axisMoney(v, m),
+      tip: i => {
+        const prev = pts[i - 1], chg = prev ? pts[i].equity / prev.equity - 1 : null;
+        return `<div class="t">${dates[i].replace(/-/g, '.')}</div><b>${esc(money(pts[i].equity, m))}</b>` + (chg != null ? ` <span class="${tone(chg)}">${pct(chg)}</span>` : '');
+      },
+    });
   }
-  const nLabels = Math.min(pts.length, W < 500 ? 4 : 6);
-  const shown = new Set();
-  for (let k = 0; k < nLabels; k++) {
-    const i = nLabels === 1 ? 0 : Math.round(k * (pts.length - 1) / (nLabels - 1));
-    if (shown.has(i)) continue; shown.add(i);
-    const anchor = pts.length === 1 ? 'middle' : i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle';
-    g += `<text class="tick" x="${x(i)}" y="${H - 6}" text-anchor="${anchor}">${shortDate(pts[i].date)}</text>`;
-  }
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.equity).toFixed(1)}`).join('');
-  const area = pts.length > 1 ? `<path class="area" d="${line}L${x(pts.length - 1)},${y(lo)}L${x(0)},${y(lo)}Z"/>` : '';
-  const lastDot = `<circle class="dot" cx="${x(pts.length - 1)}" cy="${y(pts.at(-1).equity)}" r="4.5"/>`;
-
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="자산 추이 차트">${g}${area}
-    <path class="series" d="${line}"/>${lastDot}
-    <g id="hover" visibility="hidden"><line class="cross" id="hx" y1="${pad.t}" y2="${H - pad.b}"/><circle class="dot" id="hd" r="5"/></g></svg>`
-    + (pts.length === 1 ? '<div class="empty" style="inset:auto 0 32px 0">기록이 하루치뿐이에요. 며칠 지나면 선이 그려져요.</div>' : '');
-
-  const svg = box.querySelector('svg'), hov = svg.querySelector('#hover'), tip = $('tooltip');
-  const show = e => {
-    const r = svg.getBoundingClientRect();
-    const px = (e.clientX - r.left) * (W / r.width);
-    const i = pts.length === 1 ? 0 : Math.max(0, Math.min(pts.length - 1, Math.round((px - pad.l) / ((W - pad.l - pad.r) / (pts.length - 1)))));
-    const p = pts[i], prev = pts[i - 1];
-    svg.querySelector('#hx').setAttribute('x1', x(i)); svg.querySelector('#hx').setAttribute('x2', x(i));
-    svg.querySelector('#hd').setAttribute('cx', x(i)); svg.querySelector('#hd').setAttribute('cy', y(p.equity));
-    hov.setAttribute('visibility', 'visible');
-    const chg = prev ? p.equity / prev.equity - 1 : null;
-    tip.innerHTML = `<div class="t">${p.date.replace(/-/g, '.')}</div><b>${esc(money(p.equity, m))}</b>` +
-      (chg != null ? ` <span class="${tone(chg)}">${pct(chg)}</span>` : '');
-    tip.hidden = false;
-    const tw = tip.offsetWidth, sx = r.left + x(i) * (r.width / W);
-    tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, sx - tw / 2)) + 'px';
-    tip.style.top = (r.top + y(p.equity) * (r.height / H) - tip.offsetHeight - 14) + 'px';
-  };
-  const hide = () => { hov.setAttribute('visibility', 'hidden'); tip.hidden = true; };
-  svg.addEventListener('pointermove', show);
-  svg.addEventListener('pointerdown', show);
-  svg.addEventListener('pointerleave', hide);
-  svg.addEventListener('pointercancel', hide);
+  if (pts.length === 1) $('chartNote').textContent = '기록이 하루치뿐이에요. 며칠 지나면 선이 그려져요.';
 }
+
+// ── 종목: 오늘의 신호 + 이동평균 차트 ─────────────────────────────
+function renderSymbols(d, m) {
+  const items = d?.signals?.items || {};
+  const held = new Set((d?.positions || []).map(p => p.symbol));
+  const watch = d?.settings?.watchlist || [];
+  const syms = [...new Set([...watch, ...Object.keys(items), ...held])];
+  if (!syms.length) {
+    $('signals').innerHTML = '<div class="empty-list">아직 신호 기록이 없어요.</div>';
+    $('symChart').innerHTML = ''; $('symTitle').textContent = '종목 차트'; $('symLegend').hidden = true; $('signalsTs').textContent = '';
+    return;
+  }
+  if (!syms.includes(state.symbol)) state.symbol = syms.find(s => held.has(s)) || syms[0];
+  $('signalsTs').textContent = d.signals?.ts ? whenShort(d.signals.ts) + ' 기준' : '';
+  const sw = d.settings?.short_window || 20, lw = d.settings?.long_window || 60;
+  $('signals').innerHTML = syms.map(s => {
+    const it = items[s] || {}, nm = name(s, m);
+    const gap = it.ma_short && it.ma_long ? it.ma_short / it.ma_long - 1 : null;
+    const sig = it.signal === 'buy' ? ['buy', '상승 추세'] : it.signal === 'sell' ? ['sell', '하락 추세'] : ['none', '정보 없음'];
+    return `<button type="button" class="sig${s === state.symbol ? ' on' : ''}" data-sym="${esc(s)}" aria-pressed="${s === state.symbol}">
+      <div class="sig-name">${esc(nm || s)}${nm ? `<small>${esc(s)}</small>` : ''}${held.has(s) ? '<span class="held">보유</span>' : ''}</div>
+      <span class="badge ${sig[0]}">${sig[1]}</span>
+      <div class="sig-sub">${it.close != null ? price(it.close, m) : '-'}${gap != null ? ` · ${sw}일선이 ${lw}일선보다 <b class="${tone(gap)}">${pct(gap, 1)}</b>` : ''}</div>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('#signals .sig').forEach(b => b.onclick = () => { state.symbol = b.dataset.sym; renderSymbols(d, m); });
+
+  const s = state.symbol, nm = name(s, m), rows = d.closes?.[s] || [];
+  $('symTitle').textContent = `${nm || s} 가격과 이동평균`;
+  if (rows.length < 2) {
+    $('symChart').innerHTML = '<div class="empty">이 종목의 시세 기록이 아직 없어요.<br>다음 자동 실행부터 차트가 그려져요.</div>';
+    $('symLegend').hidden = true; return;
+  }
+  const closes = rows.map(r => r[1]);
+  const ma = w => closes.map((_, i) => i + 1 < w ? null : closes.slice(i + 1 - w, i + 1).reduce((a, b) => a + b, 0) / w);
+  const ms = ma(sw), ml = ma(lw);
+  const from = Math.max(0, Math.min(rows.length - 2, Math.max(lw - 1, rows.length - 180))); // 장기선이 있는 구간, 최대 180일
+  const dates = rows.slice(from).map(r => r[0]);
+  const P = closes.slice(from), S = ms.slice(from), L = ml.slice(from);
+  const trades = (d.trades || []).filter(t => t.symbol === s && (state.showDry || !t.dry_run));
+  const markers = trades.map(t => ({ i: alignIndex(dates, t.ts.slice(0, 10)), side: t.side })).filter(mk => mk.i != null && dates[mk.i] >= t0(dates));
+  $('symLegend').hidden = false;
+  $('symLegend').innerHTML = `<span><i class="sw s-price"></i>종가</span><span><i class="sw s-short"></i>${sw}일선</span><span><i class="sw s-long"></i>${lw}일선</span>` +
+    (markers.length ? '<span><i class="tri buy"></i>매수</span><span><i class="tri sell"></i>매도</span>' : '');
+  lineChart($('symChart'), {
+    dates, markers, label: `${nm || s} 가격 차트`,
+    series: [{ name: '종가', cls: 's-price', vals: P }, { name: `${sw}일선`, cls: 's-short', vals: S }, { name: `${lw}일선`, cls: 's-long', vals: L }],
+    yTick: v => m === 'us' ? '$' + (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(v < 10 ? 2 : 0)) : Math.round(v).toLocaleString('ko-KR'),
+    tip: i => `<div class="t">${dates[i].replace(/-/g, '.')}</div><div><i class="sw s-price"></i>종가 <b>${price(P[i], m)}</b></div>` +
+      (S[i] != null ? `<div><i class="sw s-short"></i>${sw}일선 ${price(S[i], m)}</div>` : '') +
+      (L[i] != null ? `<div><i class="sw s-long"></i>${lw}일선 ${price(L[i], m)}</div>` : ''),
+  });
+}
+const t0 = dates => dates[0];
 
 function renderTable(pts, m) {
   $('eqTable').innerHTML = pts.length ? pts.map((p, i) => {
@@ -274,7 +406,7 @@ function goto(tab) {
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.goto === tab));
   document.querySelector('.grid').classList.toggle('show-settings', tab === 'settings');
   if (tab === 'settings') { $('tokenInput').value = LS.get('token') || ''; $('repoInput').value = LS.get('repo') || DEFAULT_REPO; }
-  if (tab === 'home') render();  // 숨겨져 있던 차트 크기 다시 계산
+  if (tab === 'home' || tab === 'symbols') render();  // 숨겨져 있던 차트 크기 다시 계산
   window.scrollTo(0, 0);
 }
 
@@ -293,6 +425,7 @@ document.querySelectorAll('#ranges button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#ranges button').forEach(x => x.classList.toggle('on', x === b));
   render();
 });
+$('compareBtn').onclick = () => { state.compare = !state.compare; LS.set('compare', state.compare ? '1' : '0'); render(); };
 $('showDry').onchange = e => { state.showDry = e.target.checked; render(); };
 $('refreshBtn').onclick = () => load();
 $('settingsForm').onsubmit = e => {
@@ -338,12 +471,27 @@ function demoData(m) {
   trades.push({ ts: pick(0.97), symbol: syms.at(-1)[0], side: 'buy', qty: 10, price: syms.at(-1)[1], reason: '상승 추세', dry_run: true });
   const pos = (s, qty, avg, cur) => ({ symbol: s, qty, avg_price: avg, current_price: cur, pnl_pct: cur / avg - 1, stop_price: avg * 0.95, take_price: avg * 1.15 });
   const positions = [pos(syms[0][0], trades[0].qty, trades[0].price, syms[0][1]), pos(syms[1][0], trades[3].qty, trades[3].price, syms[1][1])];
-  return { market: m, currency: m === 'us' ? 'USD' : 'KRW', updated: snaps.at(-1).ts, settings: { stop_loss_pct: 0.05, take_profit_pct: 0.15 },
-    snapshots: snaps, positions, trades, signals: { ts: snaps.at(-1).ts, items: {} } };
+  const bench = m === 'us' ? ['SPY', 598.2] : ['069500', 41250];
+  const watch = m === 'us' ? ['AAPL', 'MSFT', 'NVDA', 'SPY'] : ['005930', '000660', '035420'];
+  const lastPx = Object.fromEntries([...syms, bench, ['035420', 214000]]);
+  const closes = {}, items = {};
+  const days = []; const dd = new Date(); dd.setDate(dd.getDate() - 380);
+  while (days.length < 260) { dd.setDate(dd.getDate() + 1); if (dd.getDay() % 6) days.push(dd.toISOString().slice(0, 10)); }
+  for (const s of [...new Set([...watch, bench[0]])]) {
+    const vol = s === bench[0] ? 0.009 : 0.017, drift = s === bench[0] ? 0.0004 : (s === 'MSFT' || s === '035420') ? -0.0012 : 0.0007;
+    const path = [1]; for (let i = 1; i < 260; i++) path.push(path[i - 1] * (1 + drift + (rnd() - 0.5) * 2 * vol));
+    const k = (lastPx[s] || 100) / path.at(-1);
+    closes[s] = days.map((dt, i) => [dt, +(path[i] * k).toFixed(m === 'us' ? 2 : 0)]);
+    const c = closes[s].map(r => r[1]), avg = w => c.slice(-w).reduce((a, b) => a + b, 0) / w;
+    items[s] = { signal: avg(20) > avg(60) ? 'buy' : 'sell', close: c.at(-1), ma_short: +avg(20).toFixed(2), ma_long: +avg(60).toFixed(2) };
+  }
+  return { market: m, currency: m === 'us' ? 'USD' : 'KRW', updated: snaps.at(-1).ts, benchmark: bench[0],
+    settings: { stop_loss_pct: 0.05, take_profit_pct: 0.15, short_window: 20, long_window: 60, watchlist: watch },
+    snapshots: snaps, positions, trades, signals: { ts: snaps.at(-1).ts, items }, closes };
 }
 
 // ── 시작 ──────────────────────────────────────────────
 if (new URLSearchParams(location.search).has('demo')) state.demo = true;
-goto(['positions', 'trades', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+goto(['positions', 'symbols', 'trades', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
 load();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
