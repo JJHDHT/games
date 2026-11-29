@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>jusic 모의투자</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="jusic">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">jusic <span class="tag">모의투자</span></div>
+    <div class="seg" role="tablist" aria-label="시장">
+      <button role="tab" data-market="us" aria-selected="true">미장</button>
+      <button role="tab" data-market="kr" aria-selected="false">국장</button>
+    </div>
+    <button class="icon-btn" id="refreshBtn" aria-label="새로고침" title="새로고침">↻</button>
+    <button class="icon-btn desktop-only" data-goto="settings" aria-label="설정" title="설정">⚙</button>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="grid">
+    <section class="panel" data-tab="home" id="homePanel">
+      <div class="hero">
+        <div class="label">총자산</div>
+        <div class="big" id="equity">-</div>
+        <div class="deltas">
+          <div><span class="label">오늘</span> <b id="today">-</b></div>
+          <div><span class="label">누적</span> <b id="total">-</b></div>
+        </div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><div class="label">현금</div><div class="v" id="cash">-</div></div>
+        <div class="tile"><div class="label">투자 비중</div><div class="v" id="invested">-</div></div>
+        <div class="tile"><div class="label">보유 종목</div><div class="v" id="posCount">-</div></div>
+      </div>
+      <div class="card chart-card">
+        <div class="card-head">
+          <h2>자산 추이</h2>
+          <div class="chips" id="ranges">
+            <button data-range="7">1주</button><button data-range="30">1개월</button>
+            <button data-range="90">3개월</button><button data-range="0" class="on">전체</button>
+          </div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <details class="table-view">
+          <summary>표로 보기</summary>
+          <table><thead><tr><th>날짜</th><th class="num">총자산</th><th class="num">전일 대비</th></tr></thead><tbody id="eqTable"></tbody></table>
+        </details>
+      </div>
+      <div class="updated" id="updated"></div>
+    </section>
+
+    <section class="panel" data-tab="positions">
+      <div class="card">
+        <div class="card-head"><h2>보유 종목</h2></div>
+        <div id="positions"></div>
+      </div>
+    </section>
+
+    <section class="panel" data-tab="trades">
+      <div class="card">
+        <div class="card-head">
+          <h2>매매 내역</h2>
+          <label class="toggle"><input type="checkbox" id="showDry"> 테스트 실행 포함</label>
+        </div>
+        <div id="trades"></div>
+      </div>
+    </section>
+
+    <section class="panel settings" data-tab="settings" id="settingsPanel">
+      <div class="card">
+        <div class="card-head"><h2>연결 설정</h2></div>
+        <p class="help">비공개 저장소의 기록을 읽으려면 <b>읽기 전용 GitHub 토큰</b>이 필요해요. 토큰은 이 기기에만 저장돼요.</p>
+        <ol class="help">
+          <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate</li>
+          <li>Repository access: <b>Only select repositories → jusic</b></li>
+          <li>Permissions → Repository permissions → <b>Contents: Read-only</b></li>
+          <li>만든 토큰을 아래에 붙여넣기</li>
+        </ol>
+        <form id="settingsForm">
+          <label>토큰 <input type="password" id="tokenInput" autocomplete="off" placeholder="github_pat_..."></label>
+          <label>저장소 <input type="text" id="repoInput" autocomplete="off" spellcheck="false"></label>
+          <div class="row">
+            <button type="submit" class="primary">저장하고 불러오기</button>
+            <button type="button" id="demoBtn">샘플 데이터로 보기</button>
+          </div>
+          <button type="button" id="clearBtn" class="link">토큰 지우기</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="화면">
+    <button data-goto="home" class="on"><span>◎</span>홈</button>
+    <button data-goto="positions"><span>▤</span>보유</button>
+    <button data-goto="trades"><span>⇄</span>내역</button>
+    <button data-goto="settings"><span>⚙</span>설정</button>
+  </nav>
+</div>
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
