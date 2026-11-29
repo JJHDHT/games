@@ -39,11 +39,13 @@ function price(n, m = state.market) {
 }
 function pct(x, digits = 2) { return x == null || isNaN(x) ? '-' : (x > 0 ? '+' : '') + (x * 100).toFixed(digits) + '%'; }
 function tone(x) { return x > 0 ? 'up' : x < 0 ? 'down' : ''; }
-function axisMoney(n, m = state.market) {
-  if (m === 'us') return n >= 1000 ? '$' + (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : '$' + n.toFixed(0);
-  if (n >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억';
-  return Math.round(n / 1e4).toLocaleString('ko-KR') + '만';
+// 축 눈금: 눈금 간격(step)에 맞춰 소수 자릿수를 정해 같은 글자가 반복되지 않게
+function axisMoney(n, m = state.market, step = 0) {
+  const dec = (unit) => !step ? 0 : Math.max(0, Math.min(2, Math.ceil(-Math.log10(step / unit) - 1e-9)));
+  if (m === 'us') return n >= 1000 ? '$' + (n / 1000).toFixed(dec(1000)) + 'k' : '$' + n.toFixed(dec(1));
+  return (n / 1e4).toLocaleString('ko-KR', { minimumFractionDigits: dec(1e4), maximumFractionDigits: dec(1e4) }) + '만';
 }
+const pctTick = (v, step) => pct(v, Math.max(0, Math.min(2, Math.ceil(-Math.log10(step * 100) - 1e-9))));
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 function when(ts) {
   const d = new Date(ts);
@@ -200,7 +202,7 @@ function lineChart(box, { dates, series, yTick, tip, markers = [], area = false,
   let g = '';
   for (let k = 0, v = lo; v <= hi + step / 2; k++, v = lo + k * step) {
     g += `<line class="${k === 0 ? 'baseline' : 'gridline'}" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/>`;
-    g += `<text class="tick" x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(yTick(v))}</text>`;
+    g += `<text class="tick" x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(yTick(v, step))}</text>`;
   }
   const nLabels = Math.min(n, W < 500 ? 4 : 6), shown = new Set();
   for (let k = 0; k < nLabels; k++) {
@@ -297,11 +299,10 @@ function renderChart(all, m, d) {
     const theirs = b0 ? bmv.map(v => v == null ? null : v / b0 - 1) : dates.map(() => null);
     $('legend').innerHTML = `<span><i class="sw s-equity"></i>내 계좌</span><span><i class="sw s-bench"></i>${esc(benchName(bm, m))}</span>`;
     if (!b0) $('chartNote').textContent = '지수 시세가 아직 기록되지 않았어요. 다음 실행부터 비교선이 나와요.';
-    const digits = spanOf(mine, theirs) < 0.04 ? 1 : 0;
     lineChart(box, {
       dates, label: '내 계좌와 지수 수익률 비교',
       series: [{ name: '내 계좌', cls: 's-equity', vals: mine }, { name: benchName(bm, m), cls: 's-bench', vals: theirs }],
-      yTick: v => pct(v, digits),
+      yTick: (v, st) => pctTick(v, st),
       tip: i => `<div class="t">${dates[i].replace(/-/g, '.')}</div>` +
         `<div><i class="sw s-equity"></i>내 계좌 <b class="${tone(mine[i])}">${pct(mine[i])}</b></div>` +
         (theirs[i] != null ? `<div><i class="sw s-bench"></i>${esc(benchName(bm, m))} <b class="${tone(theirs[i])}">${pct(theirs[i])}</b></div>` : ''),
@@ -310,7 +311,7 @@ function renderChart(all, m, d) {
     lineChart(box, {
       dates, area: true, label: '자산 추이 차트',
       series: [{ name: '총자산', cls: 's-equity', vals: pts.map(p => p.equity) }],
-      yTick: v => axisMoney(v, m),
+      yTick: (v, st) => axisMoney(v, m, st),
       tip: i => {
         const prev = pts[i - 1], chg = prev ? pts[i].equity / prev.equity - 1 : null;
         return `<div class="t">${dates[i].replace(/-/g, '.')}</div><b>${esc(money(pts[i].equity, m))}</b>` + (chg != null ? ` <span class="${tone(chg)}">${pct(chg)}</span>` : '');
