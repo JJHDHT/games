@@ -34,7 +34,7 @@ function abortQa() {
   if (!qa) return;
   qa.cancelled = true;
   clearInterval(qa.timer);
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopTts();
   if (qa.recorder) qa.recorder.abort();
   qa = null;
 }
@@ -46,8 +46,9 @@ async function startQa() {
   const s = qa;
   if (!s) return;
   $("qa-err").textContent = "";
-  // Unlock speech synthesis on iOS inside the tap.
-  if (window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); }
+  // Unlock audio playback on iOS inside the tap.
+  unlockAudio();
+  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
   if (!window.SpeechSDK) { $("qa-err").textContent = "음성 엔진을 불러오는 중이에요. 잠시 후 다시 눌러 주세요."; return; }
   // Ask for the microphone once now, then release it so the question audio plays through the speaker.
   try {
@@ -134,37 +135,11 @@ function countdown(s, kind, seconds, skippable, onEarly) {
   });
 }
 
-function pickVoice() {
-  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  return vs.find((x) => x.lang === "en-US" && /Samantha|Google US|Aria|Jenny|Natural/i.test(x.name)) || vs.find((x) => x.lang === "en-US");
-}
-
-function speakAsync(text, s, rate = 0.95) {
-  return new Promise((resolve) => {
-    if (!("speechSynthesis" in window)) return resolve();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US"; u.rate = rate;
-    const v = pickVoice(); if (v) u.voice = v;
-    let done = false;
-    const end = () => { if (!done) { done = true; clearTimeout(t); resolve(); } };
-    u.onend = end; u.onerror = end;
-    // Fallback in case the browser never fires onend.
-    const t = setTimeout(end, 3000 + text.split(/\s+/).length * 450);
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-    if (s) s.stopSpeech = end;
-  });
+function speakAsync(text, s, rate = 1) {
+  return s && s.cancelled ? Promise.resolve() : tts(text, rate);
 }
 
 // ---------- recording one answer ----------
-let tokenCache = null;
-async function freshToken() {
-  if (tokenCache && Date.now() - tokenCache.at < 8 * 60 * 1000) return tokenCache.tok;
-  const tok = await getToken();
-  tokenCache = { tok, at: Date.now() };
-  return tok;
-}
-
 async function recordAnswer(s, seconds) {
   setQaPhase("listen", "마이크 준비 중…");
   const tok = await freshToken();
@@ -287,9 +262,47 @@ function saveQaBest(s) {
 const audioEls = {};
 function renderQaResults(s) {
   $("qr-title").textContent = s.item.title + " 결과";
-  $("qr-list").innerHTML = s.results.map((_, i) => `<div class="card qr" id="qr-${i}"></div>`).join("");
+  $("qr-list").innerHTML = `<div class="card qr lv-sum" id="qr-sum"></div>` +
+    s.results.map((_, i) => `<div class="card qr" id="qr-${i}"></div>`).join("");
   s.results.forEach((_, i) => updateQaCard(s, i));
+  updateLevelSummary(s);
   show("qaresult");
+}
+
+// TOEIC Speaking grades (since June 2022), best → worst, with score ranges.
+const GRADES = [
+  ["AH", "200"], ["AM", "180–190"], ["AL", "160–170"], ["IH", "140–150"], ["IM3", "130"],
+  ["IM2", "120"], ["IM1", "110"], ["IL", "90–100"], ["NH", "60–80"], ["NM", "0–50"],
+];
+const gradeIdx = (g) => GRADES.findIndex((x) => x[0] === g);
+const gradeLabel = (g) => { const i = gradeIdx(g); return i < 0 ? g : `${g} (${GRADES[i][1]}점)`; };
+const gradeClass = (g) => { const i = gradeIdx(g); return i <= 3 ? "good" : i <= 6 ? "mid" : "bad"; };
+
+function updateLevelSummary(s) {
+  if (qaResults !== s) return;
+  const el = $("qr-sum");
+  if (!el) return;
+  const done = s.results.every((r) => r.fb || r.fbErr);
+  const lv = s.results.filter((r) => r.fb && r.fb.level);
+  if (!lv.length) {
+    el.innerHTML = done
+      ? `<div class="qa-label">예상 등급</div><p class="muted">등급을 계산할 수 있는 답변이 없어요.</p>`
+      : `<div class="qa-label">예상 등급</div><div class="loading"><span class="spinner"></span>답변을 모두 채점하면 등급이 나와요…</div>`;
+    return;
+  }
+  // Overall grade = median of per-answer grades (rounded toward the lower grade).
+  const idx = lv.map((r) => gradeIdx(r.fb.level)).sort((a, b) => a - b);
+  const mid = idx[Math.floor(idx.length / 2)];
+  const g = GRADES[mid][0];
+  const next = mid > 0 ? GRADES[mid - 1][0] : null;
+  // Tips from the weakest answer first, de-duplicated.
+  const tips = [];
+  for (const r of [...lv].sort((a, b) => gradeIdx(b.fb.level) - gradeIdx(a.fb.level)))
+    for (const t of r.fb.next_level_tips || []) if (tips.length < 3 && !tips.includes(t)) tips.push(t);
+  el.innerHTML = `<div class="qa-label">예상 등급 <span class="muted small">(참고용${done ? "" : " · 채점 중"})</span></div>
+    <div class="lv-row"><span class="lv ${gradeClass(g)}">${esc(g)}</span><span class="lv-range">${esc(GRADES[mid][1])}점대</span></div>
+    ${next ? `<h4>${esc(gradeLabel(next))}로 올라가려면</h4><ul class="tips">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p>최고 등급이에요! 지금처럼 유지하세요.</p>`}
+    <p class="muted small" style="margin-top:10px">AI가 답변 내용만 보고 추정한 등급이라 실제 시험 결과와 다를 수 있어요.</p>`;
 }
 
 function badgeClass(score, max) {
@@ -299,6 +312,7 @@ function badgeClass(score, max) {
 
 function updateQaCard(s, i) {
   if (qaResults !== s) return;
+  updateLevelSummary(s);
   const el = $("qr-" + i);
   if (!el) return;
   const r = s.results[i];
@@ -321,6 +335,7 @@ function updateQaCard(s, i) {
 
   if (fb) {
     html += `<h4>AI 피드백</h4><p>${esc(fb.summary)}</p>`;
+    if (fb.level) html += `<p class="lv-line"><span class="lv sm ${gradeClass(fb.level)}">${esc(fb.level)}</span> ${esc(fb.level_reason || "")}</p>`;
     if (fb.relevance) html += `<p class="muted">${esc(fb.relevance)}</p>`;
     if (fb.corrections.length) {
       html += `<h4>고쳐 말하기</h4><ul class="fix">${fb.corrections.map((c) =>
@@ -334,7 +349,7 @@ function updateQaCard(s, i) {
   } else if (r.fbErr) {
     html += `<h4>AI 피드백</h4><p class="err">${esc(friendly(r.fbErr))}</p>`;
   } else {
-    html += `<h4>AI 피드백</h4><div class="loading"><span class="spinner"></span>AI가 답변을 보고 있어요… (10초 정도)</div>`;
+    html += `<h4>AI 피드백</h4><div class="loading"><span class="spinner"></span>AI가 답변을 보고 있어요… (20~30초)</div>`;
   }
 
   html += `<details><summary>모범 답안 보기</summary>
@@ -354,7 +369,7 @@ function updateQaCard(s, i) {
   }));
   const pb = el.querySelector("[data-play]");
   if (pb) pb.addEventListener("click", () => {
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    stopTts();
     const a = audioEls[i] && audioEls[i].src === rec.audioUrl ? audioEls[i] : (audioEls[i] = new Audio(rec.audioUrl));
     if (a.paused) { a.currentTime = 0; a.play(); } else a.pause();
   });

@@ -149,17 +149,105 @@ function setStage(s) {
   $("stage-busy").hidden = s !== "busy";
 }
 
-// ---------- TTS ----------
-function say(text, rate = 0.95) {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US"; u.rate = rate;
-  const v = speechSynthesis.getVoices().find((x) => x.lang === "en-US" && /Samantha|Google US|Aria|Jenny|Natural/i.test(x.name))
-    || speechSynthesis.getVoices().find((x) => x.lang === "en-US");
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
+// ---------- TTS: Azure neural voice (free F0 tier), browser voice as fallback ----------
+const TTS_VOICE = "en-US-JennyNeural";
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+const ttsCache = new Map();
+let ttsAudio = null;
+let ttsDone = null;
+
+let tokenCache = null;
+async function freshToken() {
+  if (tokenCache && Date.now() - tokenCache.at < 8 * 60 * 1000) return tokenCache.tok;
+  const tok = await getToken();
+  tokenCache = { tok, at: Date.now() };
+  return tok;
 }
+
+// Call synchronously inside a tap so iOS lets this audio element play later.
+function unlockAudio() {
+  if (!ttsAudio) ttsAudio = new Audio();
+  try { ttsAudio.src = SILENT_WAV; ttsAudio.play().catch(() => {}); } catch {}
+}
+
+function escXml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+}
+
+async function synthUrl(text, rate) {
+  const key = rate + "|" + text;
+  if (ttsCache.has(key)) return ttsCache.get(key);
+  const S = window.SpeechSDK;
+  if (!S) throw new Error("sdk");
+  const tok = await freshToken();
+  const cfg = S.SpeechConfig.fromAuthorizationToken(tok.token, tok.region);
+  cfg.speechSynthesisOutputFormat = S.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
+  const synth = new S.SpeechSynthesizer(cfg, null);
+  const pct = Math.round((rate - 1) * 100);
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${TTS_VOICE}"><prosody rate="${pct >= 0 ? "+" : ""}${pct}%">${escXml(text)}</prosody></voice></speak>`;
+  const url = await new Promise((resolve, reject) => {
+    const t = setTimeout(() => { try { synth.close(); } catch {} reject(new Error("tts_timeout")); }, 15000);
+    synth.speakSsmlAsync(ssml, (r) => {
+      clearTimeout(t); synth.close();
+      if (r.reason === S.ResultReason.SynthesizingAudioCompleted) resolve(URL.createObjectURL(new Blob([r.audioData], { type: "audio/mpeg" })));
+      else reject(new Error(r.errorDetails || "tts_failed"));
+    }, (e) => { clearTimeout(t); try { synth.close(); } catch {} reject(e); });
+  });
+  ttsCache.set(key, url);
+  return url;
+}
+
+function stopTts() {
+  if (ttsAudio) ttsAudio.pause();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (ttsDone) { const d = ttsDone; ttsDone = null; d(); }
+}
+
+function playUrl(url) {
+  return new Promise((resolve) => {
+    if (!ttsAudio) ttsAudio = new Audio();
+    const a = ttsAudio;
+    const done = () => { if (ttsDone === done) ttsDone = null; a.onended = a.onerror = null; resolve(); };
+    ttsDone = done;
+    a.onended = done; a.onerror = done;
+    a.src = url;
+    a.play().catch(done);
+  });
+}
+
+function browserSpeak(text, rate) {
+  return new Promise((resolve) => {
+    if (!("speechSynthesis" in window)) return resolve();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.rate = rate;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find((x) => x.lang === "en-US" && /Samantha|Google US|Aria|Jenny|Natural/i.test(x.name)) || vs.find((x) => x.lang === "en-US");
+    if (v) u.voice = v;
+    let finished = false;
+    const done = () => { if (!finished) { finished = true; clearTimeout(t); if (ttsDone === done) ttsDone = null; resolve(); } };
+    const t = setTimeout(done, 3000 + text.split(/\s+/).length * 450);
+    ttsDone = done;
+    u.onend = done; u.onerror = done;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+}
+
+// Speak text and resolve when playback ends.
+async function tts(text, rate = 1) {
+  stopTts();
+  let url;
+  try { url = await synthUrl(text, rate); }
+  catch (e) { console.warn("Azure TTS failed, using browser voice", e); return browserSpeak(text, rate); }
+  return playUrl(url);
+}
+
+// Fire-and-forget from a button tap.
+function say(text, rate = 1) {
+  unlockAudio();
+  tts(text, rate);
+}
+
 $("p-listen").addEventListener("click", () => current && say(current.text));
 
 // ---------- attempt flow ----------
@@ -170,7 +258,7 @@ $("btn-stop").addEventListener("click", () => run && run.phase === "speak" && fi
 
 async function startAttempt() {
   $("p-err").textContent = "";
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopTts();
   if (!window.SpeechSDK) { $("p-err").textContent = "음성 엔진을 불러오는 중이에요. 잠시 후 다시 눌러 주세요."; return; }
   // Ask for the microphone inside the tap so iOS Safari allows audio capture later.
   let stream;
@@ -623,5 +711,5 @@ function esc(s) {
 }
 
 // ---------- boot ----------
-if ("speechSynthesis" in window) speechSynthesis.getVoices(); // warm voice list
+if ("speechSynthesis" in window) speechSynthesis.getVoices(); // warm fallback voice list
 if (pass()) { renderHome(); show("home"); } else show("gate");
