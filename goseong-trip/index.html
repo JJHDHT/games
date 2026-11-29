@@ -11,175 +11,268 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고성 여행">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0f3d5c">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c2d48">
 <style>
+/* Tokens — Tailwind scale translated to CSS vars.
+   Neutrals: slate · Brand: deep sea (sky-950→cyan-700) · Single accent: orange-500 (해돋이)
+   Semantic: emerald (지금), amber (주의) */
 :root{
-  --bg:#f3f6f8; --card:#fff; --ink:#14212b; --sub:#5b6b78; --line:#e2e8ed;
-  --sea:#0f3d5c; --sea2:#1f6f8b; --accent:#e8743b; --ok:#2e8b57; --warn:#fff4e5; --warnline:#f3c98b;
+  --bg:#f8fafc;           /* slate-50 */
+  --surface:#ffffff;
+  --surface-2:#f1f5f9;    /* slate-100 */
+  --line:#e2e8f0;         /* slate-200 */
+  --ink:#0f172a;          /* slate-900 */
+  --ink-2:#475569;        /* slate-600 */
+  --ink-3:#94a3b8;        /* slate-400 */
+  --sea:#0c2d48; --sea-2:#0e7490; /* cyan-700 */
+  --accent:#f97316;       /* orange-500 */
+  --accent-soft:#fff7ed;  /* orange-50 */
+  --accent-ink:#c2410c;   /* orange-700 */
+  --now:#10b981;          /* emerald-500 */
+  --now-soft:#ecfdf5;
+  --warn-bg:#fffbeb; --warn-line:#fde68a; --warn-ink:#92400e; /* amber */
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px -6px rgba(12,45,72,.10);
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b1220; --surface:#121a2b; --surface-2:#1a2438; --line:#243049;
+    --ink:#e2e8f0; --ink-2:#a3b1c6; --ink-3:#64748b;
+    --accent-soft:rgba(249,115,22,.14); --accent-ink:#fdba74;
+    --now-soft:rgba(16,185,129,.14);
+    --warn-bg:rgba(245,158,11,.10); --warn-line:rgba(245,158,11,.30); --warn-ink:#fcd34d;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-header{background:linear-gradient(160deg,var(--sea),var(--sea2));color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 0}
-header h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
-header .meta{font-size:13px;opacity:.85;margin-top:2px}
-header .countdown{display:inline-block;margin-top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
-nav{display:flex;gap:6px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-nav button{flex:1 1 0;min-width:0;border:0;background:transparent;color:rgba(255,255,255,.75);font:inherit;font-size:15px;font-weight:700;padding:10px 12px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
-nav button small{display:block;font-size:11px;font-weight:500;opacity:.8}
-nav button[aria-selected="true"]{color:#fff;border-bottom-color:var(--accent)}
-main{max-width:640px;margin:0 auto;padding:16px 14px}
-.daytitle{font-size:17px;font-weight:800;margin:4px 2px 12px}
-.timeline{list-style:none;position:relative}
-.timeline::before{content:"";position:absolute;left:52px;top:8px;bottom:8px;width:2px;background:var(--line)}
-.item{display:flex;gap:0;margin-bottom:10px;position:relative}
-.time{width:42px;flex:0 0 42px;text-align:right;font-size:13px;font-weight:700;color:var(--sub);padding-top:13px;font-variant-numeric:tabular-nums}
-.dot{position:absolute;left:47px;top:16px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--sea2)}
-.item.key .dot{background:var(--accent);border-color:var(--accent)}
-.item.now .dot{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 5px rgba(46,139,87,.2)}
-.item.past{opacity:.5}
-.card{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--card);border-radius:14px;padding:12px 14px;margin-left:28px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line)}
-.item.now .card{border-color:var(--ok);box-shadow:0 0 0 2px rgba(46,139,87,.15)}
-.card h3{font-size:15.5px;font-weight:700;letter-spacing:-.2px}
-.card h3 .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:#fdeee6;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
-.card h3 .tag.now{color:var(--ok);background:#e6f4ec}
-.card p{font-size:13.5px;color:var(--sub);margin-top:3px}
-.card .alert{font-size:12.5px;color:#8a4b08;background:var(--warn);border:1px solid var(--warnline);border-radius:8px;padding:6px 8px;margin-top:8px}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-.acts a{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;text-decoration:none;color:var(--sea);background:#eaf2f6;border-radius:8px;padding:6px 10px}
-.acts a.tel{color:#fff;background:var(--sea2)}
-section.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-section.box h2{font-size:15px;font-weight:800;margin-bottom:8px}
-.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
-.check:first-of-type{border-top:0}
-.check input{width:20px;height:20px;margin-top:1px;accent-color:var(--ok);flex:0 0 auto}
-.check div{font-size:14px}
-.check small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
-.check input:checked + div{color:var(--sub);text-decoration:line-through}
-.tips li{font-size:13.5px;margin:6px 0 6px 18px;color:#2c3a45}
-.note{font-size:12px;color:var(--sub);text-align:center;margin-top:18px}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.5;word-break:keep-all;
+  padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+
+/* ── Hero ───────────────────────────── */
+.hero{position:relative;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 90% at 85% 0%,#1f8fb0 0%,transparent 55%),linear-gradient(170deg,#0c2d48 0%,#0e4a6b 60%,#0e7490 100%);
+  padding:calc(28px + env(safe-area-inset-top)) 20px 56px}
+.hero .sun{position:absolute;right:-28px;top:calc(18px + env(safe-area-inset-top));width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#fdba74,#f97316 70%);opacity:.9;filter:blur(.3px)}
+.hero svg.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:40px;display:block}
+.hero .eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;opacity:.7}
+.hero h1{position:relative;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-top:4px}
+.hero .dates{position:relative;font-size:14px;opacity:.85;margin-top:4px;font-variant-numeric:tabular-nums}
+.chips{position:relative;display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.chip{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18)}
+.chip.strong{background:#fff;color:var(--sea);border-color:transparent}
+
+/* ── Segmented tabs (sticky) ───────── */
+.tabs-wrap{position:sticky;top:0;z-index:10;padding:8px 16px calc(8px);margin-top:-28px;
+  padding-top:max(8px,env(safe-area-inset-top))}
+.tabs-wrap.stuck{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 1px 0 var(--line)}
+.tabs{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;
+  background:var(--surface);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--ink-2);font:inherit;cursor:pointer;
+  padding:8px 4px;border-radius:10px;min-height:48px;transition:background-color .15s ease-out,color .15s ease-out}
+.tabs button b{display:block;font-size:15px;font-weight:700;line-height:1.2}
+.tabs button small{display:block;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-top:1px}
+.tabs button[aria-selected="true"]{background:var(--sea);color:#fff}
+.tabs button[aria-selected="true"] small{color:rgba(255,255,255,.7)}
+.tabs button .pip{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--now);margin-left:4px;vertical-align:2px}
+
+main{max-width:600px;margin:0 auto;padding:12px 16px 0}
+
+/* ── Day header ────────────────────── */
+.dayhead{padding:12px 4px 16px}
+.dayhead h2{font-size:21px;font-weight:800;letter-spacing:-.02em}
+.dayhead .route{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px;color:var(--ink-2)}
+.dayhead .route i{font-style:normal;color:var(--ink-3)}
+.dayhead .stat{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
+
+/* ── Timeline ──────────────────────── */
+.tl{list-style:none;position:relative}
+.tl::before{content:"";position:absolute;left:19px;top:20px;bottom:20px;width:2px;border-radius:2px;background:var(--line)}
+.it{position:relative;display:grid;grid-template-columns:40px 1fr;gap:12px;margin-bottom:12px;transition:opacity .2s ease-out}
+.ico{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;
+  background:var(--surface);border:2px solid var(--line);margin-top:4px}
+.it.key .ico{border-color:var(--accent);background:var(--accent-soft)}
+.it.now .ico{border-color:var(--now);background:var(--now-soft);box-shadow:0 0 0 6px color-mix(in srgb,var(--now) 18%,transparent)}
+.it.past{opacity:.45}
+.card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow)}
+.it.key .card{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.it.now .card{border-color:var(--now)}
+.top{display:flex;align-items:center;gap:8px}
+.time{font-size:13px;font-weight:700;color:var(--sea-2);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+@media (prefers-color-scheme:dark){.time{color:#67e8f9}}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink)}
+.badge.now{background:var(--now-soft);color:#047857}
+@media (prefers-color-scheme:dark){.badge.now{color:#6ee7b7}}
+.card h3{font-size:16.5px;font-weight:700;letter-spacing:-.015em;margin-top:4px;line-height:1.35}
+.card p{font-size:14px;color:var(--ink-2);margin-top:4px;line-height:1.55}
+.warn{display:flex;gap:8px;font-size:13px;line-height:1.5;color:var(--warn-ink);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r-sm);padding:8px 10px;margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;
+  color:var(--ink);background:var(--surface-2);border:1px solid var(--line);transition:background-color .15s ease-out}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--sea);color:#fff;border-color:transparent}
+.btn svg{width:15px;height:15px;flex:0 0 auto}
+
+/* ── Prep ──────────────────────────── */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.panel h2{font-size:16px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between}
+.panel h2 span{font-size:13px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:999px;background:var(--surface-2);margin:12px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sea-2),var(--now));border-radius:inherit;transition:width .3s ease-out}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.chk:first-of-type{border-top:0}
+.chk input{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:0 0 22px;margin-top:1px;border-radius:7px;border:2px solid var(--ink-3);display:grid;place-items:center;transition:all .15s ease-out;cursor:pointer}
+.chk input:checked{background:var(--now);border-color:var(--now)}
+.chk input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.chk b{display:block;font-size:15px;font-weight:600}
+.chk small{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.chk input:checked + div b{color:var(--ink-3);text-decoration:line-through}
+.chk input:checked + div small{color:var(--ink-3)}
+.tips{list-style:none;margin-top:8px}
+.tips li{position:relative;font-size:14px;color:var(--ink-2);padding:8px 0 8px 22px;border-top:1px solid var(--line)}
+.tips li:first-child{border-top:0}
+.tips li::before{content:attr(data-i);position:absolute;left:0;top:8px;font-size:14px}
+.foot{font-size:12px;color:var(--ink-3);text-align:center;margin-top:8px}
+
+.view{animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🌊 고성 여행</h1>
-  <div class="meta">2026. 12. 5 (토) – 12. 7 (월) · 2박 3일</div>
-  <div class="countdown" id="countdown"></div>
-  <nav role="tablist" id="tabs"></nav>
+<header class="hero">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="eyebrow">GANGWON · GOSEONG</div>
+  <h1>고성 바다 여행</h1>
+  <div class="dates">2026.12.5 토 – 12.7 월</div>
+  <div class="chips"><span class="chip strong" id="countdown"></span><span class="chip">2박 3일</span><span class="chip">속초 경유</span></div>
+  <svg class="wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 60 8, 120 36, 200 22 S 340 8, 400 22 L400 40 L0 40 Z" fill="var(--bg)"/></svg>
 </header>
+<div class="tabs-wrap" id="tabsWrap"><nav class="tabs" role="tablist" id="tabs"></nav></div>
 <main id="view"></main>
 
 <script>
 const NAVER = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+const PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 
 const DAYS = [
-  { id:'d1', label:'토', date:'2026-12-05', title:'속초 들렀다가 고성으로', items:[
-    {t:'07:00', name:'서울 출발', desc:'가평휴게소나 내린천휴게소에서 아침'},
-    {t:'10:00', name:'마카오박 에그타르트 수령', key:true, desc:'속초 중앙로129번길 4 · 10:00~15:00로 알려져 있음', alert:'예약해야 살 수 있다는 후기가 많아요 (문자 예약). 쉬는 날이 잦아요.', map:'속초 마카오박'},
-    {t:'10:40', name:'예스닭강정 포장', key:true, desc:'속초 동해대로 4018-1 · 블랙닭강정. 저녁에 숙소에서 먹기', alert:'지도 사이트에 \'휴업중\'으로 표시돼 있어요. 문 닫았으면 만석닭강정으로 바꾸기', map:'속초 예스닭강정'},
-    {t:'11:30', name:'속초에서 점심', desc:'물회, 생선구이 등'},
-    {t:'13:00', name:'청간정 → 아야진해변 → 천학정', desc:'고성 해안 따라 15분 드라이브', map:'고성 청간정'},
-    {t:'15:00', name:'능파대(문암)', desc:'바위 해변 + 근처 바다 보이는 카페', map:'고성 능파대'},
-    {t:'16:30', name:'숙소 체크인', desc:'해 지는 시각 17:15쯤'},
-    {t:'18:00', name:'저녁 · 숙소', desc:'닭강정 + 에그타르트, 간단히 회도'},
+  { id:'d1', label:'토', date:'2026-12-05', title:'속초 들렀다가 고성으로', route:['서울','속초','고성 남부'], items:[
+    {t:'07:00', i:'🚗', name:'서울 출발', desc:'가평휴게소나 내린천휴게소에서 아침'},
+    {t:'10:00', i:'🥧', name:'마카오박 에그타르트 수령', key:true, desc:'속초 중앙로129번길 4 · 10:00–15:00로 알려져 있음', alert:'예약해야 살 수 있다는 후기가 많아요 (문자 예약). 쉬는 날이 잦아요.', map:'속초 마카오박'},
+    {t:'10:40', i:'🍗', name:'예스닭강정 포장', key:true, desc:'속초 동해대로 4018-1 · 블랙닭강정. 저녁에 숙소에서', alert:'지도 사이트에 \'휴업중\'으로 표시돼 있어요. 문 닫았으면 만석닭강정으로.', map:'속초 예스닭강정'},
+    {t:'11:30', i:'🍽️', name:'속초에서 점심', desc:'물회, 생선구이 등'},
+    {t:'13:00', i:'🌊', name:'청간정 → 아야진해변 → 천학정', desc:'고성 해안 따라 15분 드라이브', map:'고성 청간정'},
+    {t:'15:00', i:'🪨', name:'능파대 (문암)', desc:'바위 해변 + 근처 바다 보이는 카페', map:'고성 능파대'},
+    {t:'16:30', i:'🏠', name:'숙소 체크인', desc:'해 지는 시각 17:15쯤'},
+    {t:'18:00', i:'🌙', name:'저녁 · 숙소', desc:'닭강정 + 에그타르트, 간단히 회도'},
   ]},
-  { id:'d2', label:'일', date:'2026-12-06', title:'북쪽 고성 · 칡소 사기', items:[
-    {t:'07:30', name:'일출 (선택)', desc:'숙소 근처 해변 · 7시 반쯤 떠요'},
-    {t:'09:30', name:'통일전망대', desc:'출입신고소에서 신고 후 입장 · 신분증 필요', map:'통일전망대 출입신고소'},
-    {t:'11:30', name:'화진포', desc:'김일성별장 · 이승만별장 · 호수 산책', map:'화진포 김일성별장'},
-    {t:'12:30', name:'고성칡소곰탕 점심', desc:'간성시장2길 11-2 · 하루 50인분만 팔아요. 일찍 가기', map:'고성칡소곰탕'},
-    {t:'13:30', name:'칡소 구매', key:true, desc:'고성칡소전문정육점 · 간성시장1길 10-1 · 구이용 등심, 안심, 채끝', alert:'일요일 영업 여부와 재고는 미리 전화로 확인. 못 사면 거진 고성축협 하나로마트', map:'고성칡소전문정육점', tel:'033-681-3999'},
-    {t:'14:30', name:'왕곡마을 또는 송지호', desc:'전통 한옥마을 / 호수 산책', map:'고성 왕곡마을'},
-    {t:'16:00', name:'하나로마트 장보기 → 숙소', desc:'쌈채소, 버섯, 술', map:'고성축협 하나로마트 거진'},
-    {t:'18:00', name:'칡소 구이 🔥', key:true, desc:'너무 익히지 말고 미디엄 정도로'},
+  { id:'d2', label:'일', date:'2026-12-06', title:'북쪽 고성 · 칡소 사기', route:['화진포','거진','간성'], items:[
+    {t:'07:30', i:'🌅', name:'일출 (선택)', desc:'숙소 근처 해변 · 7시 반쯤 떠요'},
+    {t:'10:00', i:'🏞️', name:'화진포', desc:'김일성별장 · 이승만별장 · 호수와 해변 산책', map:'화진포 김일성별장'},
+    {t:'11:20', i:'⚓', name:'거진항 · 거진등대', desc:'항구 구경, 등대해맞이공원에서 바다 전망', map:'거진등대'},
+    {t:'12:20', i:'🍲', name:'고성칡소곰탕 점심', desc:'간성시장2길 11-2 · 하루 50인분만 팔아요', map:'고성칡소곰탕'},
+    {t:'13:30', i:'🥩', name:'칡소 구매', key:true, desc:'고성칡소전문정육점 · 간성시장1길 10-1 · 구이용 등심, 안심, 채끝', alert:'일요일 영업 여부와 재고는 미리 전화로 확인. 못 사면 거진 고성축협 하나로마트.', map:'고성칡소전문정육점', tel:'033-681-3999'},
+    {t:'14:30', i:'🏘️', name:'왕곡마을 또는 송지호', desc:'전통 한옥마을 / 호수 산책', map:'고성 왕곡마을'},
+    {t:'16:00', i:'🛒', name:'하나로마트 장보기 → 숙소', desc:'쌈채소, 버섯, 술', map:'고성축협 하나로마트 거진'},
+    {t:'18:00', i:'🔥', name:'칡소 구이', key:true, desc:'너무 익히지 말고 미디엄 정도로'},
   ]},
-  { id:'d3', label:'월', date:'2026-12-07', title:'여유롭게 올라오기', items:[
-    {t:'10:00', name:'체크아웃 → 백도해변 / 바다정원', desc:'바다 보며 커피', map:'고성 바다정원'},
-    {t:'11:30', name:'점심', desc:'고성 막국수, 또는 거진항·대진항 생선'},
-    {t:'13:00', name:'서울로 출발', desc:'월요일 낮이라 덜 막혀요'},
+  { id:'d3', label:'월', date:'2026-12-07', title:'여유롭게 올라오기', route:['고성','서울'], items:[
+    {t:'10:00', i:'☕', name:'체크아웃 → 백도해변 · 바다정원', desc:'바다 보며 커피', map:'고성 바다정원'},
+    {t:'11:30', i:'🍜', name:'점심', desc:'고성 막국수, 또는 거진항·대진항 생선'},
+    {t:'13:00', i:'🚗', name:'서울로 출발', desc:'월요일 낮이라 덜 막혀요'},
   ]},
 ];
 
 const CHECKS = [
   {id:'macao', text:'마카오박 에그타르트 예약', sub:'토요일 수령으로 문자 예약'},
-  {id:'yes', text:'예스닭강정 영업 여부 확인', sub:'네이버/카카오맵 · 휴업이면 만석닭강정'},
-  {id:'beef', text:'칡소 정육점 전화 확인', sub:'일요일 영업·재고 · 033-681-3999'},
+  {id:'yes', text:'예스닭강정 영업 여부 확인', sub:'네이버·카카오맵 · 휴업이면 만석닭강정'},
+  {id:'beef', text:'칡소 정육점 전화', sub:'일요일 영업·재고 · 033-681-3999'},
   {id:'grill', text:'숙소 그릴·주방 확인', sub:'12월 야외 바비큐는 추워요'},
-  {id:'id', text:'신분증 챙기기', sub:'통일전망대 출입신고'},
   {id:'weather', text:'출발 전 날씨 확인', sub:'동해안 눈·강풍'},
 ];
 
 const TIPS = [
-  '숙소는 고성 남쪽(토성면·죽왕면)이면 속초와 간성 양쪽 다 가까워요.',
-  '칡소는 지방이 적고 고기 맛이 진해요. 미디엄 정도로 굽기.',
-  '고개길(미시령·진부령)보다 고속도로가 안전해요.',
+  ['🏠','숙소는 고성 남쪽(토성면·죽왕면)이면 속초와 간성 양쪽 다 가까워요.'],
+  ['🥩','칡소는 지방이 적고 고기 맛이 진해요. 미디엄 정도로 굽기.'],
+  ['🛣️','고개길(미시령·진부령)보다 고속도로가 안전해요.'],
 ];
 
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2,'0');
-const now = () => new Date();
-const todayStr = () => { const d = now(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
-const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-function load(){ try { return JSON.parse(localStorage.getItem('goseong-checks')||'{}'); } catch { return {}; } }
-function save(v){ localStorage.setItem('goseong-checks', JSON.stringify(v)); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load = () => { try { return JSON.parse(localStorage.getItem('goseong-checks')||'{}'); } catch { return {}; } };
+const save = v => localStorage.setItem('goseong-checks', JSON.stringify(v));
 
 function countdown(){
-  const start = new Date('2026-12-05T07:00:00+09:00'), end = new Date('2026-12-07T23:59:00+09:00'), n = now();
+  const t = todayStr(), first = DAYS[0].date, last = DAYS[DAYS.length-1].date;
   let txt;
-  if (n < start) {
-    const days = Math.ceil((new Date(DAYS[0].date+'T00:00:00+09:00') - new Date(todayStr()+'T00:00:00+09:00')) / 864e5);
-    txt = days <= 0 ? '오늘 출발! 07:00' : `출발까지 D-${days}`;
-  } else if (n <= end) txt = '여행 중 🚗';
-  else txt = '즐거운 여행이었어요 👋';
+  if (t < first) { const d = Math.round((new Date(first) - new Date(t)) / 864e5); txt = d === 1 ? '내일 출발 🎒' : `D-${d}`; }
+  else if (t <= last) txt = `여행 ${DAYS.findIndex(d=>d.date===t)+1}일차 🚗`;
+  else txt = '다녀왔어요 👋';
   $('#countdown').textContent = txt;
 }
 
 function tabs(active){
-  const all = [...DAYS.map(d => ({id:d.id, label:d.label, small:d.date.slice(5).replace('-','/')})), {id:'prep', label:'준비물', small:'체크'}];
-  $('#tabs').innerHTML = all.map(t => `<button role="tab" aria-selected="${t.id===active}" data-id="${t.id}">${t.label}<small>${t.small}</small></button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.id));
+  const t = todayStr();
+  const all = [...DAYS.map(d => ({id:d.id, b:d.label, s:d.date.slice(5).replace('-','.'), pip:d.date===t})), {id:'prep', b:'준비', s:'체크리스트'}];
+  $('#tabs').innerHTML = all.map(x => `<button role="tab" aria-selected="${x.id===active}" data-id="${x.id}"><b>${x.b}${x.pip?'<span class="pip" aria-label="오늘"></span>':''}</b><small>${x.s}</small></button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.id, true));
 }
 
 function dayView(d){
-  const isToday = d.date === todayStr(), isPast = d.date < todayStr();
-  const n = now(), cur = n.getHours()*60 + n.getMinutes();
+  const t = todayStr(), isToday = d.date === t, isPast = d.date < t;
+  const n = new Date(), cur = n.getHours()*60 + n.getMinutes();
   let nowIdx = -1;
   if (isToday) d.items.forEach((it,i) => { if (mins(it.t) <= cur) nowIdx = i; });
+  const keyCount = d.items.filter(x=>x.key).length;
   const li = d.items.map((it,i) => {
-    const cls = ['item', it.key?'key':'', i===nowIdx?'now':'', (isPast || (isToday && i<nowIdx))?'past':''].join(' ');
-    const tag = i===nowIdx ? '<span class="tag now">지금</span>' : it.key ? '<span class="tag">필수</span>' : '';
+    const cls = ['it', it.key&&'key', i===nowIdx&&'now', (isPast || (isToday && i<nowIdx))&&'past'].filter(Boolean).join(' ');
+    const badge = i===nowIdx ? '<span class="badge now">지금</span>' : it.key ? '<span class="badge">필수</span>' : '';
     const acts = [
-      it.map ? `<a href="${NAVER(it.map)}" target="_blank" rel="noopener">📍 지도</a>` : '',
-      it.tel ? `<a class="tel" href="tel:${it.tel.replace(/-/g,'')}">📞 ${it.tel}</a>` : '',
+      it.map ? `<a class="btn" href="${NAVER(it.map)}" target="_blank" rel="noopener">${PIN}지도</a>` : '',
+      it.tel ? `<a class="btn primary" href="tel:${it.tel.replace(/-/g,'')}">${PHONE}${it.tel}</a>` : '',
     ].join('');
-    return `<li class="${cls}"><div class="time">${it.t}</div><span class="dot"></span><div class="card">
-      <h3>${esc(it.name)}${tag}</h3>${it.desc?`<p>${esc(it.desc)}</p>`:''}
-      ${it.alert?`<div class="alert">⚠️ ${esc(it.alert)}</div>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div></li>`;
+    return `<li class="${cls}"><div class="ico" aria-hidden="true">${it.i}</div><div class="card">
+      <div class="top"><span class="time">${it.t}</span>${badge}</div>
+      <h3>${esc(it.name)}</h3>${it.desc?`<p>${esc(it.desc)}</p>`:''}
+      ${it.alert?`<div class="warn"><span aria-hidden="true">⚠️</span><span>${esc(it.alert)}</span></div>`:''}
+      ${acts?`<div class="acts">${acts}</div>`:''}</div></li>`;
   }).join('');
-  return `<div class="daytitle">${d.label}요일 · ${esc(d.title)}</div><ul class="timeline">${li}</ul>`;
+  const route = d.route.map(esc).join(' <i>→</i> ');
+  return `<div class="dayhead"><h2>${esc(d.title)}</h2><div class="route">${route}</div>
+    <div class="stat">${d.items.length}개 일정 · 필수 ${keyCount}곳</div></div><ul class="tl">${li}</ul>`;
 }
 
 function prepView(){
   const st = load();
-  const rows = CHECKS.map(c => `<label class="check"><input type="checkbox" data-id="${c.id}" ${st[c.id]?'checked':''}><div>${esc(c.text)}<small>${esc(c.sub)}</small></div></label>`).join('');
-  return `<section class="box"><h2>출발 전 확인</h2>${rows}</section>
-    <section class="box"><h2>팁</h2><ul class="tips">${TIPS.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>
-    <p class="note">체크 표시는 이 기기에만 저장돼요.</p>`;
+  const rows = CHECKS.map(c => `<label class="chk"><input type="checkbox" data-id="${c.id}" ${st[c.id]?'checked':''}><div><b>${esc(c.text)}</b><small>${esc(c.sub)}</small></div></label>`).join('');
+  return `<div class="dayhead"><h2>출발 전 준비</h2><div class="stat">체크 표시는 이 기기에만 저장돼요</div></div>
+    <section class="panel"><h2>확인할 것 <span id="prog"></span></h2><div class="bar"><i id="bar"></i></div>${rows}</section>
+    <section class="panel"><h2>팁</h2><ul class="tips">${TIPS.map(([i,t])=>`<li data-i="${i}">${esc(t)}</li>`).join('')}</ul></section>`;
 }
 
-function show(id){
+function progress(){
+  const st = load(), done = CHECKS.filter(c=>st[c.id]).length;
+  $('#prog').textContent = `${done}/${CHECKS.length}`;
+  $('#bar').style.width = (done/CHECKS.length*100) + '%';
+}
+
+function show(id, user){
   tabs(id);
-  const d = DAYS.find(x => x.id === id);
-  $('#view').innerHTML = d ? dayView(d) : prepView();
-  if (!d) $('#view').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => { const s = load(); s[cb.dataset.id] = cb.checked; save(s); });
+  const v = $('#view'), d = DAYS.find(x => x.id === id);
+  v.classList.remove('view'); if (user) { void v.offsetWidth; v.classList.add('view'); }
+  v.innerHTML = d ? dayView(d) : prepView();
+  if (!d) { progress(); v.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => { const s = load(); s[cb.dataset.id] = cb.checked; save(s); progress(); }); }
   history.replaceState(null, '', '#' + id);
-  const nowEl = document.querySelector('.item.now');
-  if (nowEl) nowEl.scrollIntoView({block:'center'});
-  else window.scrollTo(0,0);
+  const nowEl = document.querySelector('.it.now');
+  if (nowEl && !user) nowEl.scrollIntoView({block:'center'});
+  else if (user) { const top = $('#tabsWrap').offsetTop; if (scrollY > top) scrollTo({top, behavior:'smooth'}); }
 }
 
 function initial(){
@@ -189,9 +282,10 @@ function initial(){
   return t ? t.id : (todayStr() < DAYS[0].date ? 'prep' : 'd1');
 }
 
+new IntersectionObserver(([e]) => $('#tabsWrap').classList.toggle('stuck', e.intersectionRatio < 1), {threshold:[1]}).observe($('#tabsWrap'));
 countdown();
 show(initial());
-setInterval(() => { countdown(); const a = document.querySelector('nav button[aria-selected="true"]'); if (a && a.dataset.id !== 'prep') show(a.dataset.id); }, 60000);
+setInterval(() => { countdown(); const a = document.querySelector('.tabs button[aria-selected="true"]'); if (a && a.dataset.id !== 'prep' && !document.hidden) { const y = scrollY; show(a.dataset.id, true); scrollTo(0, y); } }, 60000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
