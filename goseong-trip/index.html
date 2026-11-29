@@ -135,6 +135,7 @@ main{max-width:600px;margin:0 auto;padding:12px 16px 0}
 .tips li{position:relative;font-size:14px;color:var(--ink-2);padding:8px 0 8px 22px;border-top:1px solid var(--line)}
 .tips li:first-child{border-top:0}
 .tips li::before{content:attr(data-i);position:absolute;left:0;top:8px;font-size:14px}
+.lodge{font-size:14px;color:var(--ink-2);margin-top:8px;line-height:1.6}
 .foot{font-size:12px;color:var(--ink-3);text-align:center;margin-top:8px}
 
 .view{animation:fade .2s ease-out}
@@ -148,7 +149,7 @@ main{max-width:600px;margin:0 auto;padding:12px 16px 0}
   <div class="eyebrow">GANGWON · GOSEONG</div>
   <h1>고성 바다 여행</h1>
   <div class="dates">2026.12.5 토 – 12.7 월</div>
-  <div class="chips"><span class="chip strong" id="countdown"></span><span class="chip">2박 3일</span><span class="chip">속초 경유</span></div>
+  <div class="chips"><span class="chip strong" id="countdown"></span><span class="chip">2박 3일</span><span class="chip">🏠 쏠마린 스파펜션</span></div>
   <svg class="wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 60 8, 120 36, 200 22 S 340 8, 400 22 L400 40 L0 40 Z" fill="var(--bg)"/></svg>
 </header>
 <div class="tabs-wrap" id="tabsWrap"><nav class="tabs" role="tablist" id="tabs"></nav></div>
@@ -167,21 +168,21 @@ const DAYS = [
     {t:'11:30', i:'🍽️', name:'속초에서 점심', desc:'물회, 생선구이 등'},
     {t:'13:00', i:'🌊', name:'청간정 → 아야진해변 → 천학정', desc:'고성 해안 따라 15분 드라이브', map:'고성 청간정'},
     {t:'15:00', i:'🪨', name:'능파대 (문암)', desc:'바위 해변 + 근처 바다 보이는 카페', map:'고성 능파대'},
-    {t:'16:30', i:'🏠', name:'숙소 체크인', desc:'해 지는 시각 17:15쯤'},
+    {t:'16:30', i:'🏠', name:'쏠마린 스파펜션 체크인', key:true, desc:'고성 토성면 토성로 108 · 천진해변 앞 · 입실 15:00부터 · 해 지는 시각 17:15쯤', map:'고성 쏠마린 스파펜션', tel:'033-636-5115'},
     {t:'18:00', i:'🌙', name:'저녁 · 숙소', desc:'닭강정 + 에그타르트, 간단히 회도'},
   ]},
   { id:'d2', label:'일', date:'2026-12-06', title:'북쪽 고성 · 칡소 사기', route:['화진포','거진','간성'], items:[
-    {t:'07:30', i:'🌅', name:'일출 (선택)', desc:'숙소 근처 해변 · 7시 반쯤 떠요'},
+    {t:'07:30', i:'🌅', name:'일출 (선택)', desc:'숙소 앞 천진해변 · 7시 반쯤 떠요', map:'고성 천진해변'},
     {t:'10:00', i:'🏞️', name:'화진포', desc:'김일성별장 · 이승만별장 · 호수와 해변 산책', map:'화진포 김일성별장'},
     {t:'11:20', i:'⚓', name:'거진항 · 거진등대', desc:'항구 구경, 등대해맞이공원에서 바다 전망', map:'거진등대'},
     {t:'12:20', i:'🍲', name:'고성칡소곰탕 점심', desc:'간성시장2길 11-2 · 하루 50인분만 팔아요', map:'고성칡소곰탕'},
     {t:'13:30', i:'🥩', name:'칡소 구매', key:true, desc:'고성칡소전문정육점 · 간성시장1길 10-1 · 구이용 등심, 안심, 채끝', alert:'일요일 영업 여부와 재고는 미리 전화로 확인. 못 사면 거진 고성축협 하나로마트.', map:'고성칡소전문정육점', tel:'033-681-3999'},
     {t:'14:30', i:'🏘️', name:'왕곡마을 또는 송지호', desc:'전통 한옥마을 / 호수 산책', map:'고성 왕곡마을'},
-    {t:'16:00', i:'🛒', name:'하나로마트 장보기 → 숙소', desc:'쌈채소, 버섯, 술', map:'고성축협 하나로마트 거진'},
-    {t:'18:00', i:'🔥', name:'칡소 구이', key:true, desc:'너무 익히지 말고 미디엄 정도로'},
+    {t:'16:00', i:'🛒', name:'하나로마트 장보기 → 숙소', desc:'쌈채소, 버섯, 술 · 거진에서 숙소까지 25분쯤', map:'고성축협 하나로마트 거진'},
+    {t:'18:00', i:'🔥', name:'칡소 구이 · 테라스 바베큐', key:true, desc:'객실 개별 테라스 바베큐장 · 18:00–21:00 · 너무 익히지 말고 미디엄 정도로', alert:'그릴비 2만원. 고기는 테라스에서만 구울 수 있고 실내 버너는 금지예요. 1층은 가스, 2층부터는 전기그릴.'},
   ]},
   { id:'d3', label:'월', date:'2026-12-07', title:'여유롭게 올라오기', route:['고성','서울'], items:[
-    {t:'10:00', i:'☕', name:'체크아웃 → 백도해변 · 바다정원', desc:'바다 보며 커피', map:'고성 바다정원'},
+    {t:'10:00', i:'☕', name:'체크아웃 → 백도해변 · 바다정원', desc:'퇴실 11시 · 설거지, 분리수거, 퇴실 점검 후 키 반납 · 그다음 바다 보며 커피', map:'고성 바다정원'},
     {t:'11:30', i:'🍜', name:'점심', desc:'고성 막국수, 또는 거진항·대진항 생선'},
     {t:'13:00', i:'🚗', name:'서울로 출발', desc:'월요일 낮이라 덜 막혀요'},
   ]},
@@ -191,12 +192,13 @@ const CHECKS = [
   {id:'macao', text:'마카오박 에그타르트 예약', sub:'토요일 수령으로 문자 예약'},
   {id:'yes', text:'예스닭강정 중앙시장점 (선택)', sub:'11시 오픈 · 미리 전화 주문해도 좋아요 · 070-4736-5320'},
   {id:'beef', text:'칡소 정육점 전화', sub:'일요일 영업·재고 · 033-681-3999'},
-  {id:'grill', text:'숙소 그릴·주방 확인', sub:'12월 야외 바비큐는 추워요'},
+  {id:'grill', text:'일요일 바베큐 그릴 신청', sub:'2만원 · 18–21시 · 033-636-5115'},
   {id:'weather', text:'출발 전 날씨 확인', sub:'동해안 눈·강풍'},
 ];
 
 const TIPS = [
-  ['🏠','숙소는 고성 남쪽(토성면·죽왕면)이면 속초와 간성 양쪽 다 가까워요.'],
+  ['🛁','스파에 입욕제를 쓰면 위약금 10만원이에요.'],
+  ['🕯️','객실 안에서 촛불, 휴대용 버너는 쓸 수 없어요.'],
   ['🥩','칡소는 지방이 적고 고기 맛이 진해요. 미디엄 정도로 굽기.'],
   ['🛣️','고개길(미시령·진부령)보다 고속도로가 안전해요.'],
 ];
@@ -253,6 +255,9 @@ function prepView(){
   const st = load();
   const rows = CHECKS.map(c => `<label class="chk"><input type="checkbox" data-id="${c.id}" ${st[c.id]?'checked':''}><div><b>${esc(c.text)}</b><small>${esc(c.sub)}</small></div></label>`).join('');
   return `<div class="dayhead"><h2>출발 전 준비</h2><div class="stat">체크 표시는 이 기기에만 저장돼요</div></div>
+    <section class="panel"><h2>🏠 숙소 · 쏠마린 스파펜션</h2>
+      <p class="lodge">강원 고성군 토성면 토성로 108 · 천진해변 앞<br>입실 15:00 · 퇴실 11:00 · 바베큐 18:00–21:00 (그릴비 2만원)</p>
+      <div class="acts"><a class="btn" href="${NAVER('고성 쏠마린 스파펜션')}" target="_blank" rel="noopener">${PIN}지도</a><a class="btn primary" href="tel:0336365115">${PHONE}033-636-5115</a><a class="btn" href="tel:01089125834">${PHONE}010-8912-5834</a></div></section>
     <section class="panel"><h2>확인할 것 <span id="prog"></span></h2><div class="bar"><i id="bar"></i></div>${rows}</section>
     <section class="panel"><h2>팁</h2><ul class="tips">${TIPS.map(([i,t])=>`<li data-i="${i}">${esc(t)}</li>`).join('')}</ul></section>`;
 }
