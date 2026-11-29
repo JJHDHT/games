@@ -117,8 +117,25 @@ function renderHome() {
   document.querySelectorAll("[data-qa]").forEach((el) =>
     el.addEventListener("click", () => openQa(el.dataset.qa)),
   );
+  const done = (ids, store) => ids.filter((id) => store[id] != null).length;
+  $("cnt-q12").textContent = `${done(PASSAGES.map((x) => x.id), b)}/${PASSAGES.length} 완료`;
+  $("cnt-q57").textContent = `${done(QA_SETS.map((x) => x.id), qb)}/${QA_SETS.length} 완료`;
+  $("cnt-q11").textContent = `${done(Q11_PROMPTS.map((x) => x.id), qb)}/${Q11_PROMPTS.length} 완료`;
   setTab(localStorage.getItem("ts.tab") || "q12");
 }
+
+// Random pick, preferring items never attempted.
+function pickRandom(tab) {
+  const b = bests();
+  const qb = JSON.parse(localStorage.getItem("ts.qbest") || "{}");
+  const pool = tab === "q12" ? PASSAGES : tab === "q57" ? QA_SETS : Q11_PROMPTS;
+  const store = tab === "q12" ? b : qb;
+  const fresh = pool.filter((x) => store[x.id] == null);
+  const from = fresh.length ? fresh : pool;
+  const x = from[Math.floor(Math.random() * from.length)];
+  if (tab === "q12") openPractice(x.id); else openQa(x.id);
+}
+document.querySelectorAll("[data-rand]").forEach((el) => el.addEventListener("click", () => pickRandom(el.dataset.rand)));
 function setTab(t) {
   localStorage.setItem("ts.tab", t);
   document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));

@@ -209,6 +209,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .hist-day{font-size:13px;font-weight:600;color:var(--ink-3);margin:18px 4px 8px}
 .hist-empty{padding:28px 18px;text-align:center;color:var(--ink-2)}
 .item .when{font-size:12px;color:var(--ink-3);margin-top:2px}
+.rand{margin-bottom:10px;min-height:48px;font-size:15px}
+.rand span{font-weight:500;font-size:13px;color:var(--ink-2)}
 .foot{font-size:12px;color:var(--ink-3);text-align:center;margin-top:28px}
 .foot button{color:var(--ink-3);text-decoration:underline;font-size:12px;min-height:32px}
 </style>
@@ -244,9 +246,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       <button role="tab" data-tab="q57">Q5–7<span>질문 답하기</span></button>
       <button role="tab" data-tab="q11">Q11<span>의견 말하기</span></button>
     </div>
-    <div data-panel="q12"><div class="eyebrow">준비 45초 · 읽기 45초 · 발음 채점</div><div class="list" id="list"></div></div>
-    <div data-panel="q57" hidden><div class="eyebrow">질문 3개 · 준비 3초 · 답변 15/15/30초</div><div class="list" id="list-q57"></div></div>
-    <div data-panel="q11" hidden><div class="eyebrow">준비 45초 · 답변 60초</div><div class="list" id="list-q11"></div></div>
+    <div data-panel="q12"><div class="eyebrow">준비 45초 · 읽기 45초 · 발음 채점 · <span id="cnt-q12"></span></div><button class="btn btn-ghost rand" data-rand="q12">🎲 랜덤 문제 <span>안 푼 문제부터</span></button><div class="list" id="list"></div></div>
+    <div data-panel="q57" hidden><div class="eyebrow">질문 3개 · 준비 3초 · 답변 15/15/30초 · <span id="cnt-q57"></span></div><button class="btn btn-ghost rand" data-rand="q57">🎲 랜덤 문제 <span>안 푼 문제부터</span></button><div class="list" id="list-q57"></div></div>
+    <div data-panel="q11" hidden><div class="eyebrow">준비 45초 · 답변 60초 · <span id="cnt-q11"></span></div><button class="btn btn-ghost rand" data-rand="q11">🎲 랜덤 문제 <span>안 푼 문제부터</span></button><div class="list" id="list-q11"></div></div>
     <div class="foot">발음 평가: Microsoft Azure<br><button id="logout">입장 코드 다시 입력</button></div>
   </section>
 
