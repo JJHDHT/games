@@ -286,7 +286,13 @@ new IntersectionObserver(([e]) => $('#tabsWrap').classList.toggle('stuck', e.int
 countdown();
 show(initial());
 setInterval(() => { countdown(); const a = document.querySelector('.tabs button[aria-selected="true"]'); if (a && a.dataset.id !== 'prep' && !document.hidden) { const y = scrollY; show(a.dataset.id, true); scrollTo(0, y); } }, 60000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  // 새 버전이 설치되면 한 번 자동 새로고침
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update());
+}
 </script>
 </body>
 </html>
