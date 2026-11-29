@@ -9,7 +9,7 @@ const LS_PASS = "ts.pass";
 const LS_BEST = "ts.best";
 
 const $ = (id) => document.getElementById(id);
-const views = ["gate", "home", "practice", "result", "qa", "qaresult"];
+const views = ["gate", "home", "practice", "result", "qa", "qaresult", "history"];
 let current = null;      // current passage
 let run = null;          // state of an in-progress attempt
 let lastResult = null;   // for the word sheet
@@ -20,7 +20,14 @@ function show(name) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-back]").forEach((b) =>
-  b.addEventListener("click", () => { abortRun(); if (window.abortQa) abortQa(); renderHome(); show("home"); }),
+  b.addEventListener("click", () => {
+    abortRun(); if (window.abortQa) abortQa();
+    // A past result opened from History goes back to History.
+    const fromHist = window.histReturn && b.closest("#v-result, #v-qaresult");
+    window.histReturn = false;
+    if (fromHist) { renderHistory(); show("history"); return; }
+    renderHome(); show("home");
+  }),
 );
 
 // ---------- passcode ----------
@@ -73,6 +80,7 @@ function friendly(err) {
     case "ai_quota": return "오늘 쓸 수 있는 무료 AI 피드백을 다 썼어요. 내일 다시 쓸 수 있어요. 모범 답안과 'Claude에게 물어보기'는 계속 쓸 수 있어요.";
     case "ai_error": case "ai_bad_output": return "AI 피드백을 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
     case "empty_answer": return "인식된 답변이 없어서 피드백을 만들 수 없어요.";
+    case "no_feedback": return "피드백을 받기 전에 화면을 나가서 저장된 피드백이 없어요.";
     default: return "문제가 생겼어요. 잠시 후 다시 시도해 주세요." + (err && err.code ? ` (${err.code})` : "");
   }
 }
@@ -135,6 +143,7 @@ function tokenize(text) {
 }
 
 function openPractice(id) {
+  window.histReturn = false;
   current = PASSAGES.find((p) => p.id === id);
   $("p-title").textContent = current.title;
   $("p-text").textContent = current.text;
@@ -407,6 +416,7 @@ async function finalize(r) {
   saveBest(current.id, result.scores.overall);
   renderResult(result, audioUrl);
   renderCoaching(result);
+  saveReadHistory(current, result);
 }
 
 // ---------- scoring ----------
@@ -516,6 +526,7 @@ function saveBest(id, score) {
 let audioEl = null;
 function renderResult(result, audioUrl) {
   lastResult = result;
+  document.querySelector("#v-result h1").textContent = "채점 결과";
   const s = result.scores;
   $("r-overall").textContent = s.overall;
   $("r-overall").style.color = scoreColor(s.overall);

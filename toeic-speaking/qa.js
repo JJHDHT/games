@@ -13,6 +13,7 @@ function findQa(id) {
 
 function openQa(id) {
   abortQa();
+  window.histReturn = false;
   const item = findQa(id);
   if (!item) return;
   qa = { item, cancelled: false };
@@ -101,7 +102,8 @@ async function startQa() {
   qa = null;
   qaResults = s;
   renderQaResults(s);
-  Promise.all(s.results.map((r) => r.fbPromise)).then(() => saveQaBest(s));
+  saveQaHistory(s);
+  Promise.all(s.results.map((r) => r.fbPromise)).then(() => { saveQaBest(s); saveQaHistory(s); });
 }
 
 // ---------- phases & timers ----------
@@ -261,7 +263,7 @@ function saveQaBest(s) {
 // ---------- results ----------
 const audioEls = {};
 function renderQaResults(s) {
-  $("qr-title").textContent = s.item.title + " 결과";
+  $("qr-title").textContent = s.item.title + (s.date ? " · " + fmtDate(s.date).split(" ")[0] : " 결과");
   $("qr-list").innerHTML = `<div class="card qr lv-sum" id="qr-sum"></div>` +
     s.results.map((_, i) => `<div class="card qr" id="qr-${i}"></div>`).join("");
   s.results.forEach((_, i) => updateQaCard(s, i));
