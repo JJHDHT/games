@@ -1,5 +1,5 @@
 // 네트워크 우선, 끊기면 캐시 (DMZ 근처 신호 약할 때 대비)
-const CACHE = 'goseong-v2';
+const CACHE = 'goseong-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
