@@ -48,5 +48,77 @@ window.PASSAGES = [
   {
     id: "p12", type: "자동 응답", title: "Library information",
     text: "You have reached the Oakwood Public Library information line. To renew a book, press one. To ask about events, workshops, or children's programs, press two. For all other questions, please stay on the line. Remember that our new study rooms are now available, and they can be reserved online up to seven days in advance."
+  },
+  {
+    id: "p13", type: "안내 방송", title: "Train platform change",
+    text: "Attention, all passengers traveling to Brookfield. The eleven fifteen express train will now depart from platform six instead of platform two. Passengers with heavy luggage, strollers, or bicycles are encouraged to use the elevators at the north end of the station. We apologize for any inconvenience and thank you for traveling with Metro Rail."
+  },
+  {
+    id: "p14", type: "광고", title: "Fitness center",
+    text: "Are you ready to get in shape this spring? Peak Performance Fitness offers modern equipment, friendly trainers, and more than forty group classes every week. Whether you enjoy yoga, cycling, or strength training, you'll find something you love. Sign up before the end of the month and get your first three months at half price. Visit us today!"
+  },
+  {
+    id: "p15", type: "자동 응답", title: "Hotel reservations",
+    text: "Thank you for calling the Seaside Grand Hotel. If you would like to make a new reservation, press one. To change or cancel an existing booking, press two. For information about our restaurant, spa, or fitness center, press three. If you need assistance from the front desk, please stay on the line, and your call will be answered shortly."
+  },
+  {
+    id: "p16", type: "라디오 뉴스", title: "City park opening",
+    text: "In local news, the newly renovated Riverside Park will officially reopen this Saturday morning. Over the past year, the city has added walking trails, a children's playground, and an outdoor stage for summer concerts. Mayor Thompson will attend the opening ceremony, which begins at ten o'clock. Residents are encouraged to arrive early, as parking is limited."
+  },
+  {
+    id: "p17", type: "인물 소개", title: "Award ceremony",
+    text: "Good evening, everyone, and welcome to the annual Employee Recognition Dinner. Tonight, we are pleased to honor Linda Park, who has worked in our customer service department for over twenty years. Throughout her career, Linda has trained new staff, improved our response times, and earned the trust of countless customers. Let's give her a big round of applause."
+  },
+  {
+    id: "p18", type: "투어 안내", title: "Factory tour",
+    text: "Welcome to the Sunny Valley Juice factory. On today's tour, you'll see how fresh oranges, apples, and grapes are washed, pressed, and bottled. For your safety, please wear the protective glasses we have provided and stay behind the yellow lines at all times. At the end of the tour, you can sample our newest flavors in the visitor center."
+  },
+  {
+    id: "p19", type: "사내 공지", title: "Computer system update",
+    text: "Attention, all employees. Our computer system will be updated this Friday evening between seven and eleven o'clock. During this time, you will not be able to access email, shared files, or the company website. Please save your work and log out before you leave the office. If you experience any problems on Monday morning, contact the technical support team."
+  },
+  {
+    id: "p20", type: "일기 예보", title: "Snowstorm warning",
+    text: "This is your evening weather update. A strong winter storm is expected to arrive in the region early tomorrow morning. We could see heavy snow, icy roads, and strong winds throughout the day. Drivers should allow extra time for their commute, and schools may announce delays or closures. Stay safe, dress warmly, and stay tuned for more updates."
+  },
+  {
+    id: "p21", type: "광고", title: "Furniture sale",
+    text: "Looking for a new sofa, dining table, or bookshelf? Then don't miss the end-of-season sale at Homestyle Furniture. This weekend only, you can save up to forty percent on selected items. We also offer free delivery for purchases over five hundred dollars. Our friendly staff will help you find the perfect pieces for your home. Stop by and see for yourself!"
+  },
+  {
+    id: "p22", type: "안내 방송", title: "Museum closing",
+    text: "Good afternoon, visitors. The Lakeside Art Museum will be closing in thirty minutes. Please make your way toward the main exit on the first floor. If you would like to purchase books, postcards, or prints, our gift shop will remain open until six o'clock. We hope you enjoyed today's special exhibition, and we look forward to welcoming you again soon."
+  },
+  {
+    id: "p23", type: "회의 시작", title: "Project kickoff",
+    text: "Good morning, team, and thank you for joining today's kickoff meeting. As you know, we'll be launching our new mobile application in early autumn. This morning, we'll introduce the project schedule, review each team's responsibilities, and discuss our marketing plan. Please feel free to share your ideas and concerns. Our success depends on clear communication from the very beginning."
+  },
+  {
+    id: "p24", type: "자동 응답", title: "Bank customer service",
+    text: "You have reached Northstar Bank customer service. If you have lost your card or think your account has been used without permission, press one immediately. For questions about loans, savings accounts, or online banking, press two. To speak with a representative, press zero. Please note that our phone lines are busiest on Monday mornings."
+  },
+  {
+    id: "p25", type: "라디오 뉴스", title: "Business news",
+    text: "And now for today's business news. Greenleaf Foods, one of the country's largest grocery chains, announced plans to open twelve new stores next year. The company says the new locations will focus on fresh produce, ready-made meals, and environmentally friendly packaging. The expansion is expected to create more than two thousand jobs across the region."
+  },
+  {
+    id: "p26", type: "투어 안내", title: "City bus tour",
+    text: "Hello, and welcome aboard the Harbor City sightseeing bus. My name is Daniel, and I'll be your guide today. During our two-hour tour, we'll pass the historic city hall, the famous fish market, and the beautiful Bayview Bridge. We'll make a short stop at Central Square, where you can take photos and buy snacks. Please remain seated while the bus is moving."
+  },
+  {
+    id: "p27", type: "사내 공지", title: "Parking lot repairs",
+    text: "Good morning, everyone. Please be aware that the east parking lot will be closed next Tuesday and Wednesday for repairs. During those two days, employees may park in the west lot or at the public garage on Oak Street. A free shuttle will run every fifteen minutes between the garage and our main entrance. Thank you for your cooperation."
+  },
+  {
+    id: "p28", type: "광고", title: "Cooking classes",
+    text: "Have you always wanted to cook like a professional chef? At the Kitchen Studio, our experienced instructors teach small classes in Italian, Korean, and French cooking. Each lesson is hands-on, so you'll prepare and enjoy your own meal. Classes are held on weekday evenings and weekend afternoons. Book online now and receive a free apron with your first class."
+  },
+  {
+    id: "p29", type: "안내 방송", title: "Flight boarding",
+    text: "Good evening, ladies and gentlemen. We are now ready to begin boarding the Pacific Airways flight to Singapore. Passengers traveling with small children, as well as those who need extra assistance, are welcome to board first. Please have your boarding pass and passport ready for inspection. We kindly remind you that each passenger may bring only one carry-on bag."
+  },
+  {
+    id: "p30", type: "인물 소개", title: "Guest on a radio show",
+    text: "Welcome back to Morning Talk. My guest today is James Carter, the author of the best-selling book Small Steps, Big Changes. In his book, James explains how simple daily habits, such as walking, reading, and getting enough sleep, can improve both our health and our careers. James, thank you for joining us, and congratulations on your success."
   }
 ];
