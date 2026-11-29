@@ -13,6 +13,10 @@
   --down: #2370cd;      /* 하락 파랑 */
   --accent: #6a4ce2;
   --chip: #efefef;
+  --s-price: #191919;
+  --s-short: #00a383;   /* 20일선 */
+  --s-long: #e0661f;    /* 60일선 */
+  --s-bench: #8a8a8a;   /* 비교 지수 (점선) */
   --radius: 16px;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,6 +35,10 @@
     --down: #5a9ff0;
     --accent: #9887ef;
     --chip: #262626;
+    --s-price: #efefef;
+    --s-short: #00b894;
+    --s-long: #e76624;
+    --s-bench: #9c9c9c;
   }
 }
 
@@ -102,6 +110,47 @@ h2 { font-size: 16px; margin: 0; }
 .chart .baseline { stroke: var(--axis); stroke-width: 1; }
 .chart .tick { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart .series { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .series.s-price { stroke: var(--s-price); stroke-width: 1.6; }
+.chart .series.s-short { stroke: var(--s-short); }
+.chart .series.s-long { stroke: var(--s-long); }
+.chart .series.s-bench { stroke: var(--s-bench); stroke-dasharray: 5 4; }
+.chart .dot.s-price { fill: var(--s-price); }
+.chart .dot.s-short { fill: var(--s-short); }
+.chart .dot.s-long { fill: var(--s-long); }
+.chart .dot.s-bench { fill: var(--s-bench); }
+.chart .mk { stroke: var(--surface); stroke-width: 1.5; }
+.chart .mk.buy { fill: var(--up); }
+.chart .mk.sell { fill: var(--down); }
+.chart-note { color: var(--ink-2); font-size: 12px; text-align: center; min-height: 0; margin-top: 4px; }
+.chart-note:empty { display: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: -4px 0 8px; }
+.legend span, .tooltip div { display: inline-flex; align-items: center; gap: 6px; }
+.tooltip div { display: flex; }
+.sw { display: inline-block; width: 14px; height: 2.5px; border-radius: 2px; background: var(--line); flex: none; }
+.sw.s-price { background: var(--s-price); }
+.sw.s-short { background: var(--s-short); }
+.sw.s-long { background: var(--s-long); }
+.sw.s-bench { background: repeating-linear-gradient(90deg, var(--s-bench) 0 4px, transparent 4px 7px); }
+.tri { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+.tri.buy { border-bottom: 8px solid var(--up); }
+.tri.sell { border-top: 8px solid var(--down); }
+.chip-toggle { border: 1px solid var(--border); background: none; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-right: auto; }
+.chip-toggle.on { background: var(--accent); border-color: transparent; color: #fff; }
+
+/* ── 종목 / 신호 ── */
+.help.small { font-size: 13px; margin-top: -4px; }
+.sig { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; width: 100%; text-align: left;
+  border: 0; background: none; padding: 11px 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 10px; border-bottom: 1px solid var(--grid); }
+.sig:last-child { border-bottom: 0; }
+.sig.on { background: var(--chip); }
+.sig-name { font-weight: 700; }
+.sig-name small { color: var(--ink-2); font-weight: 500; font-size: 12px; margin-left: 4px; }
+.held { font-size: 11px; font-weight: 700; color: var(--accent); border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; margin-left: 6px; }
+.sig-sub { grid-column: 1 / -1; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+.badge.buy { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); }
+.badge.sell { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+.badge.none { color: var(--ink-2); background: var(--chip); }
 .chart .area { fill: var(--line-fill); }
 .chart .cross { stroke: var(--axis); stroke-width: 1; }
 .chart .dot { fill: var(--line); stroke: var(--surface); stroke-width: 2; }
@@ -174,7 +223,7 @@ button.link { border: 0; background: none; color: var(--ink-2); text-decoration:
 /* ── 하단 탭바 (모바일) ── */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -191,12 +240,15 @@ button.link { border: 0; background: none; color: var(--ink-2); text-decoration:
   .grid {
     display: grid; gap: 0 20px; padding: 8px 28px 32px;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    grid-template-areas: "home positions" "home trades";
+    grid-template-areas: "home positions" "home trades" "symbols symbols";
     align-items: start;
   }
   .panel[data-tab="home"] { display: block; grid-area: home; }
   .panel[data-tab="positions"] { display: block; grid-area: positions; }
   .panel[data-tab="trades"] { display: block; grid-area: trades; }
+  .panel[data-tab="symbols"] { display: block; grid-area: symbols; }
+  .sym-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 20px; align-items: start; }
+  #symChart { height: 340px; }
   .panel[data-tab="settings"] { display: none; }
   .grid.show-settings .panel[data-tab="settings"] { display: block; grid-column: 1 / -1; grid-row: 1; max-width: 640px; }
   .grid.show-settings .panel:not([data-tab="settings"]) { display: none; }
