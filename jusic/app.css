@@ -160,7 +160,7 @@ h2 { font-size: 16px; margin: 0; }
 .chart .area { fill: var(--line-fill); }
 .chart .cross { stroke: var(--axis); stroke-width: 1; }
 .chart .dot { fill: var(--line); stroke: var(--surface); stroke-width: 2; }
-.chart .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink-2); font-size: 14px; padding: 0 20px; }
+.chart .empty { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; line-height: 1.6; text-align: center; color: var(--ink-2); font-size: 14px; padding: 0 20px; }
 .tooltip {
   position: fixed; z-index: 20; pointer-events: none;
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px;

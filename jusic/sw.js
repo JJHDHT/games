@@ -1,6 +1,6 @@
 // 앱 화면만 캐시 (네트워크 우선). GitHub API 요청은 건드리지 않음.
-const CACHE = 'jusic-v6';
-const SHELL = ['./', 'index.html', 'app.css?v=6', 'app.js?v=6', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
+const CACHE = 'jusic-v7';
+const SHELL = ['./', 'index.html', 'app.css?v=7', 'app.js?v=7', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
