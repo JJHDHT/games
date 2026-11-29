@@ -60,6 +60,12 @@ h2 { font-size: 16px; margin: 0; }
 .down { color: var(--down); }
 [hidden] { display: none !important; }
 
+/* 접근성: 키보드 포커스 표시, 동작 줄이기 */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
 /* ── 헤더 ── */
 .top {
   position: sticky; top: 0; z-index: 5;
@@ -71,9 +77,9 @@ h2 { font-size: 16px; margin: 0; }
 .brand { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; margin-right: auto; }
 .brand .tag { font-weight: 600; font-size: 12px; color: var(--ink-2); margin-left: 4px; }
 .seg { display: flex; background: var(--chip); border-radius: 10px; padding: 3px; }
-.seg button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+.seg button { border: 0; background: none; padding: 9px 16px; min-height: 38px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--ink-2); }
 .seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-.icon-btn { border: 0; background: var(--chip); width: 34px; height: 34px; border-radius: 10px; font-size: 17px; }
+.icon-btn { border: 0; background: var(--chip); width: 40px; height: 40px; border-radius: 10px; font-size: 17px; }
 .icon-btn.spin { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -100,7 +106,7 @@ h2 { font-size: 16px; margin: 0; }
 .tile .v { font-weight: 700; font-size: 15px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .chips { display: flex; gap: 4px; }
-.chips button { border: 0; background: none; padding: 5px 10px; border-radius: 8px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.chips button { border: 0; background: none; padding: 9px 11px; min-height: 36px; border-radius: 8px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .chips button.on { background: var(--chip); color: var(--ink); }
 
 /* ── 차트 ── */
@@ -134,7 +140,7 @@ h2 { font-size: 16px; margin: 0; }
 .tri { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
 .tri.buy { border-bottom: 8px solid var(--up); }
 .tri.sell { border-top: 8px solid var(--down); }
-.chip-toggle { border: 1px solid var(--border); background: none; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-right: auto; }
+.chip-toggle { border: 1px solid var(--border); background: none; padding: 8px 12px; min-height: 36px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-right: auto; }
 .chip-toggle.on { background: var(--accent); border-color: transparent; color: #fff; }
 
 /* ── 종목 / 신호 ── */
@@ -173,7 +179,16 @@ td.num, th.num { text-align: right; }
 .table-view tbody { display: block; max-height: 260px; overflow-y: auto; }
 .table-view thead, .table-view tbody tr { display: table; width: 100%; table-layout: fixed; }
 
-.updated { color: var(--ink-2); font-size: 12px; text-align: center; margin: 4px 0 12px; }
+.fresh { color: var(--ink-2); font-size: 13px; margin: -4px 0 10px; font-variant-numeric: tabular-nums; }
+.fresh:empty { display: none; }
+
+/* 로딩: 처음 불러오는 동안 숫자 자리에 자리표시 */
+.loading .hero .big, .loading .deltas b, .loading .tile .v {
+  color: transparent; background: var(--chip); border-radius: 8px; animation: pulse 1.2s ease-in-out infinite;
+}
+.loading .hero .big { width: 220px; }
+.loading .tile .v { width: 70%; }
+@keyframes pulse { 50% { opacity: .5; } }
 
 /* ── 보유 종목 ── */
 .pos { padding: 14px 0; border-bottom: 1px solid var(--grid); }
@@ -205,7 +220,8 @@ td.num, th.num { text-align: right; }
 .trade .meta { color: var(--ink-2); font-size: 13px; }
 .trade .meta.r { text-align: right; font-variant-numeric: tabular-nums; }
 .dry { font-size: 11px; color: var(--ink-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; margin-left: 6px; }
-.empty-list { color: var(--ink-2); font-size: 14px; padding: 18px 0; text-align: center; }
+.empty-list { color: var(--ink); font-size: 14px; padding: 18px 0; text-align: center; line-height: 1.6; }
+.empty-list span, .chart .empty span { color: var(--ink-2); font-size: 13px; }
 
 /* ── 설정 ── */
 .help { color: var(--ink-2); font-size: 14px; line-height: 1.55; margin: 0 0 10px; }
