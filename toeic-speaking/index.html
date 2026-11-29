@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>토익 스피킹 발음 코치</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="발음 코치">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+<style>
+/* Tokens — Tailwind scale as CSS vars.
+   Neutrals: slate · Brand: indigo-600 · Scores: emerald / amber / rose */
+:root{
+  --bg:#f8fafc; --surface:#fff; --surface-2:#f1f5f9; --line:#e2e8f0;
+  --ink:#0f172a; --ink-2:#475569; --ink-3:#94a3b8;
+  --brand:#4f46e5; --brand-ink:#fff; --brand-soft:#eef2ff; --brand-2:#4338ca;
+  --good:#059669; --good-soft:#d1fae5;
+  --mid:#b45309;  --mid-soft:#fef3c7;
+  --bad:#e11d48;  --bad-soft:#ffe4e6;
+  --rec:#e11d48;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -8px rgba(15,23,42,.12);
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b1020; --surface:#131a2e; --surface-2:#1b2440; --line:#26304d;
+    --ink:#e2e8f0; --ink-2:#a3b0c7; --ink-3:#64748b;
+    --brand:#818cf8; --brand-ink:#0b1020; --brand-soft:#1e2350; --brand-2:#a5b4fc;
+    --good:#34d399; --good-soft:#0f3a2e;
+    --mid:#fbbf24;  --mid-soft:#3b2f0d;
+    --bad:#fb7185;  --bad-soft:#401827;
+    --rec:#fb7185;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -10px rgba(0,0,0,.6);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,sans-serif;
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+[hidden]{display:none !important}
+
+/* Top bar */
+.top{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}
+.top h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em;flex:1}
+.icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink-2)}
+.icon-btn:active{background:var(--surface-2)}
+.icon-btn svg{width:22px;height:22px}
+
+/* Generic */
+.eyebrow{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;margin:20px 4px 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.muted{color:var(--ink-2)}
+.small{font-size:13px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;font-weight:600;font-size:16px;width:100%}
+.btn-primary{background:var(--brand);color:var(--brand-ink)}
+.btn-primary:active{filter:brightness(.92)}
+.btn-ghost{background:var(--surface-2);color:var(--ink)}
+.btn-ghost:active{filter:brightness(.96)}
+.btn-row{display:flex;gap:10px;margin-top:12px}
+.btn svg{width:20px;height:20px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-2)}
+
+/* Passcode */
+.gate{padding:24px 20px;margin-top:12vh;text-align:center}
+.gate h2{margin:4px 0 6px;font-size:20px}
+.gate input{width:100%;min-height:52px;margin:18px 0 12px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:18px;text-align:center;letter-spacing:.1em}
+.gate input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.err{color:var(--bad);font-size:14px;min-height:1.4em;margin:6px 0 0}
+
+/* Home */
+.hero{padding:18px 18px 16px}
+.hero p{margin:4px 0 0;font-size:14px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;text-align:left;width:100%}
+.item:active{background:var(--surface-2)}
+.item .meta{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .best{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;min-width:44px;text-align:right}
+.item .best.none{color:var(--ink-3);font-weight:500;font-size:13px}
+.item svg{width:18px;height:18px;color:var(--ink-3);flex:none}
+
+/* Practice */
+.passage{padding:18px;font-size:19px;line-height:1.75;letter-spacing:-.003em;margin-top:4px}
+.passage .w{border-radius:5px;padding:1px 1px}
+.stage{margin-top:14px;padding:16px}
+.phase{display:flex;align-items:center;gap:10px;font-weight:600}
+.phase .dot{width:10px;height:10px;border-radius:50%;background:var(--ink-3);flex:none}
+.phase.rec .dot{background:var(--rec);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.phase .time{margin-left:auto;font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
+.bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:12px 0 4px}
+.bar>i{display:block;height:100%;width:0;background:var(--brand);border-radius:inherit;transition:width .25s linear}
+.phase.rec + .bar>i{background:var(--rec)}
+.hint{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.spinner{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--brand);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Results */
+.scores{padding:18px}
+.overall{display:flex;align-items:flex-end;gap:12px}
+.overall .num{font-size:52px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.overall .lbl{padding-bottom:6px}
+.overall .lbl b{display:block;font-size:15px}
+.grade{margin-left:auto;text-align:right;padding-bottom:4px}
+.grade .g{font-size:22px;font-weight:800}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.tile{background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px}
+.tile .k{font-size:13px;color:var(--ink-2);white-space:nowrap}
+.tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .meter{height:4px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}
+.tile .meter>i{display:block;height:100%;border-radius:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--ink-2);margin:10px 4px 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.w.good{background:var(--good-soft);color:var(--ink)}
+.w.mid{background:var(--mid-soft);color:var(--ink)}
+.w.bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.w.miss{color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:1.5px}
+.w.tap{cursor:pointer}
+.w.brk::after{content:"‖";color:var(--mid);font-weight:700;margin-left:2px}
+.coach{padding:18px;margin-top:12px;word-break:keep-all;overflow-wrap:anywhere}
+.coach h3{font-size:15px;margin:16px 0 6px;color:var(--brand-2)}
+.coach h3:first-of-type{margin-top:4px}
+.coach p{margin:4px 0}
+.coach ul{margin:4px 0;padding-left:20px}
+.coach li{margin:4px 0}
+.coach .head{display:flex;align-items:center;gap:8px;font-weight:700}
+.coach li b{color:var(--ink)}
+.coach .practice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.coach .say{min-height:36px;padding:0 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand-2);font-weight:600;font-size:14px}
+.coach .say::before{content:"🔊 ";font-size:12px}
+.coach .ask{margin-top:14px;font-size:15px;text-decoration:none;text-align:center;line-height:1.3;min-height:48px}
+.extra{font-size:14px;color:var(--ink-2);margin:10px 4px 0}
+.extra b{color:var(--ink)}
+
+/* Bottom sheet */
+.scrim{position:fixed;inset:0;background:rgba(2,6,23,.45);z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--surface);border-radius:20px 20px 0 0;
+  padding:10px 20px calc(20px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+.sheet .grab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 12px}
+.sheet .word{font-size:28px;font-weight:800;letter-spacing:-.01em}
+.sheet .sub{color:var(--ink-2);font-size:14px;margin-bottom:12px}
+.phonemes{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.ph{min-width:44px;padding:6px 8px;border-radius:10px;text-align:center;font-weight:700;font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",system-ui,sans-serif}
+.ph small{display:block;font-size:11px;font-weight:600;opacity:.8;font-variant-numeric:tabular-nums}
+.ph.good{background:var(--good-soft);color:var(--good)}
+.ph.mid{background:var(--mid-soft);color:var(--mid)}
+.ph.bad{background:var(--bad-soft);color:var(--bad)}
+.foot{font-size:12px;color:var(--ink-3);text-align:center;margin-top:28px}
+.foot button{color:var(--ink-3);text-decoration:underline;font-size:12px;min-height:32px}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Passcode gate -->
+  <section id="v-gate" hidden>
+    <div class="card gate">
+      <div class="chip">TOEIC Speaking</div>
+      <h2>발음 코치</h2>
+      <p class="muted small">받으신 입장 코드를 입력해 주세요.</p>
+      <form id="gate-form" autocomplete="off">
+        <input id="gate-input" type="password" inputmode="text" autocapitalize="off" aria-label="입장 코드" required>
+        <button class="btn btn-primary" type="submit">시작하기</button>
+      </form>
+      <p class="err" id="gate-err"></p>
+    </div>
+  </section>
+
+  <!-- Home -->
+  <section id="v-home" hidden>
+    <div class="top"><h1>발음 코치</h1></div>
+    <div class="card hero">
+      <span class="chip">Q1–2 지문 읽기</span>
+      <p class="muted">45초 준비 후 45초 동안 지문을 소리 내어 읽어요. 단어·음소별 발음 점수와 교정 팁을 받아요.</p>
+    </div>
+    <div class="eyebrow">연습 지문</div>
+    <div class="list" id="list"></div>
+    <div class="foot">발음 평가: Microsoft Azure<br><button id="logout">입장 코드 다시 입력</button></div>
+  </section>
+
+  <!-- Practice -->
+  <section id="v-practice" hidden>
+    <div class="top">
+      <button class="icon-btn" data-back aria-label="목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h1 id="p-title"></h1>
+      <button class="icon-btn" id="p-listen" aria-label="원어민 읽기 듣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M19 5a10 10 0 010 14"/></svg></button>
+    </div>
+    <div class="card passage" id="p-text"></div>
+
+    <div class="card stage" id="stage-idle">
+      <button class="btn btn-primary" id="btn-start">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4"/></svg>
+        시작 (준비 45초)
+      </button>
+      <p class="hint">조용한 곳에서, 폰을 입에서 한 뼘 정도 떨어뜨려 주세요.</p>
+    </div>
+
+    <div class="card stage" id="stage-run" hidden>
+      <div class="phase" id="phase"><span class="dot"></span><span id="phase-label">준비 시간</span><span class="time" id="phase-time">45</span></div>
+      <div class="bar"><i id="phase-bar"></i></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-skip">바로 녹음 시작</button>
+        <button class="btn btn-ghost" id="btn-stop" hidden>다 읽었어요</button>
+      </div>
+    </div>
+
+    <div class="card stage" id="stage-busy" hidden>
+      <div class="phase"><span class="spinner"></span><span id="busy-label">발음 채점 중…</span></div>
+    </div>
+
+    <p class="err" id="p-err"></p>
+  </section>
+
+  <!-- Result -->
+  <section id="v-result" hidden>
+    <div class="top">
+      <button class="icon-btn" data-back aria-label="목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h1>채점 결과</h1>
+      <button class="icon-btn" id="r-play" aria-label="내 녹음 듣기" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    </div>
+
+    <div class="card scores">
+      <div class="overall">
+        <div class="num" id="r-overall">0</div>
+        <div class="lbl"><b>발음 종합</b><span class="muted small">100점 만점</span></div>
+        <div class="grade"><div class="muted small">예상 Q1–2 점수</div><div class="g" id="r-grade">-</div></div>
+      </div>
+      <div class="tiles" id="r-tiles"></div>
+    </div>
+
+    <div class="eyebrow">단어별 발음 · 눌러서 자세히 보기</div>
+    <div class="card passage" id="r-text"></div>
+    <div class="legend">
+      <span><i style="background:var(--good-soft)"></i>좋음 80+</span>
+      <span><i style="background:var(--mid-soft)"></i>보통 60–79</span>
+      <span><i style="background:var(--bad-soft)"></i>부족 60 미만</span>
+      <span><s>빠뜨림</s></span>
+      <span><b style="color:var(--mid)">‖</b> 어색한 끊김</span>
+    </div>
+    <p class="extra" id="r-extra" hidden></p>
+
+    <div class="card coach" id="r-coach">
+      <div class="head">코칭</div>
+      <div id="coach-body"></div>
+      <button class="btn btn-ghost ask" id="ask-claude" hidden>Claude에게 더 자세히 물어보기</button>
+      <a class="btn btn-primary ask" id="ask-open" href="https://claude.ai/new" target="_blank" rel="noopener" hidden>claude.ai 열기 →</a>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-again">다시 하기</button>
+      <button class="btn btn-ghost" data-back>다른 지문</button>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="word" id="s-word"></div>
+  <div class="sub" id="s-sub"></div>
+  <div class="small muted">음소별 점수 (IPA)</div>
+  <div class="phonemes" id="s-ph"></div>
+  <div class="btn-row" style="margin-top:0">
+    <button class="btn btn-primary" id="s-say">원어민 발음 듣기</button>
+    <button class="btn btn-ghost" id="s-slow">천천히</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.53.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js" defer></script>
+<script src="passages.js" defer></script>
+<script src="tips.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
