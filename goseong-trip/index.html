@@ -27,20 +27,20 @@ header .meta{font-size:13px;opacity:.85;margin-top:2px}
 header .countdown{display:inline-block;margin-top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
 nav{display:flex;gap:6px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-nav button{flex:1 0 auto;border:0;background:transparent;color:rgba(255,255,255,.75);font:inherit;font-size:15px;font-weight:700;padding:10px 12px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button{flex:1 1 0;min-width:0;border:0;background:transparent;color:rgba(255,255,255,.75);font:inherit;font-size:15px;font-weight:700;padding:10px 12px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 nav button small{display:block;font-size:11px;font-weight:500;opacity:.8}
 nav button[aria-selected="true"]{color:#fff;border-bottom-color:var(--accent)}
 main{max-width:640px;margin:0 auto;padding:16px 14px}
 .daytitle{font-size:17px;font-weight:800;margin:4px 2px 12px}
 .timeline{list-style:none;position:relative}
 .timeline::before{content:"";position:absolute;left:52px;top:8px;bottom:8px;width:2px;background:var(--line)}
-.item{display:flex;gap:14px;margin-bottom:10px;position:relative}
+.item{display:flex;gap:0;margin-bottom:10px;position:relative}
 .time{width:42px;flex:0 0 42px;text-align:right;font-size:13px;font-weight:700;color:var(--sub);padding-top:13px;font-variant-numeric:tabular-nums}
 .dot{position:absolute;left:47px;top:16px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--sea2)}
 .item.key .dot{background:var(--accent);border-color:var(--accent)}
 .item.now .dot{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 5px rgba(46,139,87,.2)}
 .item.past{opacity:.5}
-.card{flex:1;background:var(--card);border-radius:14px;padding:12px 14px;margin-left:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line)}
+.card{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--card);border-radius:14px;padding:12px 14px;margin-left:28px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line)}
 .item.now .card{border-color:var(--ok);box-shadow:0 0 0 2px rgba(46,139,87,.15)}
 .card h3{font-size:15.5px;font-weight:700;letter-spacing:-.2px}
 .card h3 .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:#fdeee6;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
