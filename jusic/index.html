@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="app">
+<div id="app" class="loading" aria-busy="true">
   <header class="top">
     <div class="brand">jusic <span class="tag">모의투자</span></div>
     <div class="seg" role="tablist" aria-label="시장">
@@ -35,6 +35,7 @@
       <div class="hero">
         <div class="label">총자산</div>
         <div class="big" id="equity">-</div>
+        <div class="fresh" id="fresh"></div>
         <div class="deltas">
           <div><span class="label">오늘</span> <b id="today">-</b></div>
           <div><span class="label">누적</span> <b id="total">-</b></div>
@@ -62,7 +63,6 @@
           <table><thead><tr><th>날짜</th><th class="num">총자산</th><th class="num">전일 대비</th></tr></thead><tbody id="eqTable"></tbody></table>
         </details>
       </div>
-      <div class="updated" id="updated"></div>
     </section>
 
     <section class="panel" data-tab="positions">

@@ -57,6 +57,27 @@ function whenShort(ts) {
   const k = new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000), p = v => String(v).padStart(2, '0');
   return `${p(k.getMonth() + 1)}.${p(k.getDate())} ${p(k.getHours())}:${p(k.getMinutes())}`;
 }
+function ago(ts) {
+  const mins = Math.round((Date.now() - new Date(ts)) / 60000);
+  if (isNaN(mins)) return '';
+  if (mins < 1) return '방금';
+  if (mins < 60) return mins + '분 전';
+  if (mins < 60 * 24) return Math.floor(mins / 60) + '시간 전';
+  return Math.floor(mins / 1440) + '일 전';
+}
+// workflow 예약: 국장 평일 05:00 UTC(14:00 KST), 미장 평일 19:00 UTC(다음날 04:00 KST)
+function nextRun(m) {
+  const hour = m === 'us' ? 19 : 5, now = Date.now();
+  for (let k = 0; k < 9; k++) {
+    const d = new Date(); d.setUTCDate(d.getUTCDate() + k); d.setUTCHours(hour, 0, 0, 0);
+    const wd = d.getUTCDay();
+    if (wd >= 1 && wd <= 5 && d.getTime() > now) {
+      const kst = new Date(d.getTime() + 9 * 3600000);
+      return `${WEEK[kst.getUTCDay()]} ${String(kst.getUTCHours()).padStart(2, '0')}:00`;
+    }
+  }
+  return '';
+}
 const shortDate = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const name = (sym, m) => m === 'kr' && KR_NAMES[sym] ? KR_NAMES[sym] : '';
 
@@ -71,12 +92,14 @@ async function gh(path) {
 
 async function load() {
   setBanner('');
+  if (state.demo || !LS.get('token')) { state.loading = false; setLoading(false); }
   if (state.demo) { state.data = { us: demoData('us'), kr: demoData('kr') }; setBanner('샘플 데이터를 보고 있어요. 실제 기록과는 무관해요.', '실제 데이터 보기', () => { state.demo = false; load(); }); render(); return; }
   const token = LS.get('token');
   if (!token) { render(); setBanner('기록을 불러오려면 GitHub 토큰을 먼저 등록해 주세요.', '설정 열기', () => goto('settings')); return; }
 
   const repo = LS.get('repo') || DEFAULT_REPO;
   const btn = $('refreshBtn'); btn.classList.add('spin');
+  state.loading = true; setLoading(!state.data.us && !state.data.kr);
   try {
     const r = await gh(`/repos/${repo}`);
     if (r.status === 401) throw new Error('토큰이 올바르지 않거나 만료됐어요. 설정에서 다시 등록해 주세요.');
@@ -100,6 +123,7 @@ async function load() {
       offline ? '' : '설정 열기', offline ? null : () => goto('settings'));
   } finally {
     btn.classList.remove('spin');
+    state.loading = false; setLoading(false);
   }
   render();
 }
@@ -129,11 +153,13 @@ function render() {
     $('cash').textContent = money(last.cash);
     $('invested').textContent = last.equity ? Math.max(0, (1 - last.cash / last.equity) * 100).toFixed(0) + '%' : '-';
     $('posCount').textContent = (d.positions || []).length + '개';
-    $('updated').textContent = '마지막 기록: ' + when(d.updated || last.ts) + (state.demo ? ' · 샘플' : '');
+    const ts = d.updated || last.ts;
+    $('fresh').innerHTML = `<span title="${esc(when(ts))}">${state.demo ? '샘플 데이터' : esc(ago(ts)) + ' 기록'}</span>` +
+      ` · 다음 자동 실행 ${esc(nextRun(m))}`;
   } else {
     for (const id of ['equity', 'cash', 'invested', 'posCount']) $(id).textContent = '-';
     for (const id of ['today', 'total']) { $(id).textContent = '-'; $(id).className = ''; }
-    $('updated').textContent = '';
+    $('fresh').textContent = state.loading ? '불러오는 중…' : (LS.get('token') || state.demo ? `다음 자동 실행 ${nextRun(m)}` : '');
   }
 
   renderChart(pts, m, d);
@@ -262,7 +288,7 @@ function renderChart(all, m, d) {
   $('legend').hidden = !state.compare;
   $('chartNote').textContent = '';
 
-  if (!pts.length) { box.innerHTML = '<div class="empty">아직 기록이 없어요.<br>자동 실행이 쌓이면 여기에 자산 추이가 그려져요.</div>'; return; }
+  if (!pts.length) { box.innerHTML = `<div class="empty">${emptyMsg(m)}</div>`; return; }
   const dates = pts.map(p => p.date);
 
   if (state.compare) {
@@ -301,7 +327,7 @@ function renderSymbols(d, m) {
   const watch = d?.settings?.watchlist || [];
   const syms = [...new Set([...watch, ...Object.keys(items), ...held])];
   if (!syms.length) {
-    $('signals').innerHTML = '<div class="empty-list">아직 신호 기록이 없어요.</div>';
+    $('signals').innerHTML = `<div class="empty-list">${d ? '아직 신호 기록이 없어요.<br><span>다음 자동 실행부터 종목별 추세가 표시돼요.</span>' : emptyMsg(m)}</div>`;
     $('symChart').innerHTML = ''; $('symTitle').textContent = '종목 차트'; $('symLegend').hidden = true; $('signalsTs').textContent = '';
     return;
   }
@@ -357,7 +383,11 @@ function renderTable(pts, m) {
 
 function renderPositions(d, m) {
   const list = (d?.positions || []).slice().sort((a, b) => b.qty * b.current_price - a.qty * a.current_price);
-  if (!list.length) { $('positions').innerHTML = '<div class="empty-list">보유 종목이 없어요.</div>'; return; }
+  if (!list.length) {
+    $('positions').innerHTML = d ? '<div class="empty-list">보유 종목이 없어요.<br><span>상승 추세 종목이 생기면 다음 자동 실행 때 매수해요.</span></div>'
+                                 : `<div class="empty-list">${emptyMsg(m)}</div>`;
+    return;
+  }
   const sl = d.settings?.stop_loss_pct ?? 0.05, tp = d.settings?.take_profit_pct ?? 0.15;
   $('positions').innerHTML = list.map(p => {
     const stop = p.stop_price ?? p.avg_price * (1 - sl), take = p.take_price ?? p.avg_price * (1 + tp);
@@ -384,7 +414,8 @@ function renderTrades(d, m) {
   const list = state.showDry ? all : all.filter(t => !t.dry_run);
   const hidden = all.length - list.length;
   if (!list.length) {
-    $('trades').innerHTML = `<div class="empty-list">아직 체결 내역이 없어요.${hidden ? `<br>테스트 실행 ${hidden}건은 숨겨져 있어요.` : ''}</div>`;
+    $('trades').innerHTML = d ? `<div class="empty-list">아직 체결 내역이 없어요.<br><span>${hidden ? `테스트 실행 ${hidden}건은 숨겨져 있어요. 위 체크박스로 볼 수 있어요.` : '매수·매도가 체결되면 여기에 쌓여요.'}</span></div>`
+                              : `<div class="empty-list">${emptyMsg(m)}</div>`;
     return;
   }
   $('trades').innerHTML = list.map(t => {
@@ -399,6 +430,14 @@ function renderTrades(d, m) {
   }).join('');
 }
 
+function emptyMsg(m) {
+  if (state.loading) return '불러오는 중…';
+  if (!LS.get('token') && !state.demo) return '설정에서 GitHub 토큰을 등록하면 기록이 보여요.';
+  return m === 'kr'
+    ? '국장 기록이 아직 없어요.<br><span>KIS 모의투자 키를 등록하면 다음 자동 실행부터 기록돼요.</span>'
+    : '미장 기록이 아직 없어요.<br><span>자동 실행이 한 번 돌면 여기에 채워져요.</span>';
+}
+
 // ── 화면 전환 / 이벤트 ─────────────────────────────────────
 function goto(tab) {
   state.tab = tab;
@@ -408,6 +447,11 @@ function goto(tab) {
   if (tab === 'settings') { $('tokenInput').value = LS.get('token') || ''; $('repoInput').value = LS.get('repo') || DEFAULT_REPO; }
   if (tab === 'home' || tab === 'symbols') render();  // 숨겨져 있던 차트 크기 다시 계산
   window.scrollTo(0, 0);
+}
+
+function setLoading(on) {
+  $('app').classList.toggle('loading', on);
+  $('app').setAttribute('aria-busy', on);
 }
 
 function setBanner(text, action, fn) {
