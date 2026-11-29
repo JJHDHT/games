@@ -1,7 +1,6 @@
-// TOEIC Speaking pronunciation coach — Q1–2 Read a Text Aloud
+// TOEIC Speaking coach — shared helpers + Q1–2 Read a Text Aloud (Q5–7/Q11 live in qa.js)
 "use strict";
 
-// ▼ Worker 배포 후 주소로 바꿔 주세요.
 const WORKER_URL = "https://toeic-coach.toeic-coach-worker.workers.dev";
 
 const PREP_SEC = 45;
@@ -10,7 +9,7 @@ const LS_PASS = "ts.pass";
 const LS_BEST = "ts.best";
 
 const $ = (id) => document.getElementById(id);
-const views = ["gate", "home", "practice", "result"];
+const views = ["gate", "home", "practice", "result", "qa", "qaresult"];
 let current = null;      // current passage
 let run = null;          // state of an in-progress attempt
 let lastResult = null;   // for the word sheet
@@ -21,7 +20,7 @@ function show(name) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-back]").forEach((b) =>
-  b.addEventListener("click", () => { abortRun(); renderHome(); show("home"); }),
+  b.addEventListener("click", () => { abortRun(); if (window.abortQa) abortQa(); renderHome(); show("home"); }),
 );
 
 // ---------- passcode ----------
@@ -71,6 +70,9 @@ function friendly(err) {
     case "rate_limited": return "요청이 많아요. 잠시 후 다시 시도해 주세요.";
     case "mic": return "마이크를 쓸 수 없어요. 설정 → Safari(또는 브라우저) → 마이크 권한을 허용해 주세요.";
     case "nospeech": return "음성이 인식되지 않았어요. 조금 더 크게, 폰 가까이에서 읽어 주세요.";
+    case "ai_quota": return "오늘 쓸 수 있는 무료 AI 피드백을 다 썼어요. 내일 다시 쓸 수 있어요. 모범 답안과 'Claude에게 물어보기'는 계속 쓸 수 있어요.";
+    case "ai_error": case "ai_bad_output": return "AI 피드백을 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
+    case "empty_answer": return "인식된 답변이 없어서 피드백을 만들 수 없어요.";
     default: return "문제가 생겼어요. 잠시 후 다시 시도해 주세요." + (err && err.code ? ` (${err.code})` : "");
   }
 }
@@ -92,7 +94,29 @@ function renderHome() {
   $("list").querySelectorAll(".item").forEach((el) =>
     el.addEventListener("click", () => openPractice(el.dataset.id)),
   );
+  const qb = JSON.parse(localStorage.getItem("ts.qbest") || "{}");
+  const qaItem = (x, chip) => {
+    const r = qb[x.id];
+    const best = r == null
+      ? '<span class="best none">미응시</span>'
+      : `<span class="best" style="color:${scoreColor((100 * r.score) / r.max)}">${r.score}/${r.max}</span>`;
+    return `<button class="card item" data-qa="${x.id}">
+      <div class="meta"><span class="chip">${esc(chip)}</span><div class="t">${esc(x.title)}</div></div>
+      ${best}${chev}</button>`;
+  };
+  $("list-q57").innerHTML = QA_SETS.map((x) => qaItem(x, "질문 3개")).join("");
+  $("list-q11").innerHTML = Q11_PROMPTS.map((x) => qaItem(x, "의견")).join("");
+  document.querySelectorAll("[data-qa]").forEach((el) =>
+    el.addEventListener("click", () => openQa(el.dataset.qa)),
+  );
+  setTab(localStorage.getItem("ts.tab") || "q12");
 }
+function setTab(t) {
+  localStorage.setItem("ts.tab", t);
+  document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+  document.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== t; });
+}
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
 // ---------- passage tokenization ----------
 // Display tokens split on spaces; each has 1+ normalized sub-words (split on hyphens)

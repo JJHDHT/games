@@ -156,6 +156,44 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .ph.good{background:var(--good-soft);color:var(--good)}
 .ph.mid{background:var(--mid-soft);color:var(--mid)}
 .ph.bad{background:var(--bad-soft);color:var(--bad)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface-2);border-radius:14px;padding:4px;margin-top:14px}
+.tabs button{min-height:52px;border-radius:11px;font-weight:700;font-size:15px;color:var(--ink-2);line-height:1.2}
+.tabs button span{display:block;font-size:12px;font-weight:500;margin-top:2px}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--brand-2);box-shadow:var(--shadow)}
+/* Q&A */
+.qa-context{padding:16px 18px;font-size:16px;line-height:1.6;color:var(--ink-2)}
+.qa-context b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
+.qa-q{padding:16px 18px;margin-top:10px;border-color:var(--brand)}
+.qa-label{font-size:13px;font-weight:700;color:var(--brand-2);margin-bottom:4px}
+.qa-qtext{font-size:19px;line-height:1.55;font-weight:600}
+.qr{padding:16px 18px;margin-bottom:12px;word-break:keep-all;overflow-wrap:anywhere}
+.qr .qa-label{display:flex;align-items:center;gap:8px}
+.qr .qa-label .badge{margin-left:auto}
+.qr .qq{font-weight:600;margin:2px 0 12px}
+.qr h4{font-size:13px;color:var(--ink-3);margin:14px 0 4px;font-weight:700}
+.qr .mine{background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px;font-size:16px}
+.qr .mine.empty{color:var(--ink-3)}
+.qr .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--ink-2);margin-top:6px}
+.qr .meta-row .say{min-height:32px}
+.badge{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.badge.good{background:var(--good-soft);color:var(--good)}
+.badge.mid{background:var(--mid-soft);color:var(--mid)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.fix{margin:6px 0;padding-left:0;list-style:none}
+.fix li{padding:8px 0;border-top:1px solid var(--line)}
+.fix li:first-child{border-top:0}
+.fix .from{color:var(--bad);text-decoration:line-through;text-decoration-thickness:1px}
+.fix .to{color:var(--good);font-weight:600}
+.fix .why{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
+.en{font-size:16px;line-height:1.6;background:var(--brand-soft);border-radius:var(--r-md);padding:10px 12px}
+.qr details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.qr summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center}
+.qr .say{min-height:36px;padding:0 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand-2);font-weight:600;font-size:14px}
+.qr .say::before{content:"🔊 ";font-size:12px}
+.qr .exprs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qr .expr{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--surface-2)}
+.qr .loading{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:14px}
+.qr .ask{margin-top:12px;min-height:44px;font-size:14px;text-decoration:none;text-align:center;line-height:1.3}
 .foot{font-size:12px;color:var(--ink-3);text-align:center;margin-top:28px}
 .foot button{color:var(--ink-3);text-decoration:underline;font-size:12px;min-height:32px}
 </style>
@@ -181,11 +219,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <section id="v-home" hidden>
     <div class="top"><h1>발음 코치</h1></div>
     <div class="card hero">
-      <span class="chip">Q1–2 지문 읽기</span>
-      <p class="muted">45초 준비 후 45초 동안 지문을 소리 내어 읽어요. 단어·음소별 발음 점수와 교정 팁을 받아요.</p>
+      <span class="chip">TOEIC Speaking</span>
+      <p class="muted">실제 시험처럼 문제를 듣고, 준비하고, 녹음해요. 지문 읽기는 단어·음소별 발음 점수를, 질문 답하기는 AI 피드백과 모범 답안을 받아요.</p>
     </div>
-    <div class="eyebrow">연습 지문</div>
-    <div class="list" id="list"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="q12">Q1–2<span>지문 읽기</span></button>
+      <button role="tab" data-tab="q57">Q5–7<span>질문 답하기</span></button>
+      <button role="tab" data-tab="q11">Q11<span>의견 말하기</span></button>
+    </div>
+    <div data-panel="q12"><div class="eyebrow">준비 45초 · 읽기 45초 · 발음 채점</div><div class="list" id="list"></div></div>
+    <div data-panel="q57" hidden><div class="eyebrow">질문 3개 · 준비 3초 · 답변 15/15/30초</div><div class="list" id="list-q57"></div></div>
+    <div data-panel="q11" hidden><div class="eyebrow">준비 45초 · 답변 60초</div><div class="list" id="list-q11"></div></div>
     <div class="foot">발음 평가: Microsoft Azure<br><button id="logout">입장 코드 다시 입력</button></div>
   </section>
 
@@ -262,6 +306,50 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
       <button class="btn btn-ghost" data-back>다른 지문</button>
     </div>
   </section>
+
+  <!-- Q&A practice (Q5–7, Q11) -->
+  <section id="v-qa" hidden>
+    <div class="top">
+      <button class="icon-btn" data-back aria-label="목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h1 id="qa-title"></h1>
+    </div>
+    <div class="card qa-context" id="qa-context"></div>
+    <div class="card qa-q" id="qa-q" hidden>
+      <div class="qa-label" id="qa-qlabel"></div>
+      <div class="qa-qtext" id="qa-qtext"></div>
+    </div>
+
+    <div class="card stage" id="qa-idle">
+      <button class="btn btn-primary" id="qa-start">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+        시작 (질문이 소리로 나와요)
+      </button>
+      <p class="hint" id="qa-hint"></p>
+    </div>
+
+    <div class="card stage" id="qa-run" hidden>
+      <div class="phase" id="qa-phase"><span class="dot"></span><span id="qa-phase-label"></span><span class="time" id="qa-phase-time"></span></div>
+      <div class="bar"><i id="qa-phase-bar"></i></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="qa-skip" hidden>바로 답변 시작</button>
+        <button class="btn btn-ghost" id="qa-stop" hidden>다 말했어요</button>
+      </div>
+    </div>
+    <p class="err" id="qa-err"></p>
+  </section>
+
+  <!-- Q&A results -->
+  <section id="v-qaresult" hidden>
+    <div class="top">
+      <button class="icon-btn" data-back aria-label="목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h1 id="qr-title">결과</h1>
+    </div>
+    <div id="qr-list"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="qr-again">다시 하기</button>
+      <button class="btn btn-ghost" data-back>다른 문제</button>
+    </div>
+  </section>
 </main>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -280,6 +368,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.53.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js" defer></script>
 <script src="passages.js" defer></script>
 <script src="tips.js" defer></script>
+<script src="qa-data.js" defer></script>
 <script src="app.js" defer></script>
+<script src="qa.js" defer></script>
 </body>
 </html>
