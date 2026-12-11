@@ -401,7 +401,10 @@ function renderPositions(d, m) {
   const sl = rule('stop_loss_pct', 0.05), tp = rule('take_profit_pct', 0.15);
   $('positions').innerHTML = list.map(p => {
     const level = (key, pct, sign) => key in p ? p[key] : pct == null ? null : p.avg_price * (1 + sign * pct);
-    const stop = level('stop_price', sl, -1), take = level('take_price', tp, 1);
+    // 분할 매수·매도 규칙이면 양 끝이 다음 추가 매수가 / 다음 분할 매도가
+    const lad = 'next_sell_price' in p || 'next_add_price' in p;
+    const stop = lad ? p.next_add_price ?? null : level('stop_price', sl, -1);
+    const take = lad ? p.next_sell_price ?? null : level('take_price', tp, 1);
     // 꺼진 쪽은 평단 기준 반대편과 같은 폭으로 그려서 평단이 가운데 오게 함 (현재가가 넘으면 늘림)
     const gap = (stop != null ? p.avg_price - stop : take != null ? take - p.avg_price : p.avg_price * 0.1) || 1;
     const lo = Math.min(stop ?? p.avg_price - gap, p.current_price), hi = Math.max(take ?? p.avg_price + gap, p.current_price);
@@ -409,8 +412,10 @@ function renderPositions(d, m) {
     const at = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
     const pnl = p.pnl_pct ?? (p.current_price / p.avg_price - 1);
     const a = at(p.avg_price), n = at(p.current_price);
-    const stopTxt = stop == null ? '손절 없음' : `손절 ${price(stop, m)}`;
-    const takeTxt = take == null ? '익절 없음 · 추세 꺾이면 매도' : `익절 ${price(take, m)}`;
+    const stopTxt = lad ? (stop == null ? '추가 매수 끝' : `추가 매수 ${price(stop, m)}`)
+                        : stop == null ? '손절 없음' : `손절 ${price(stop, m)}`;
+    const takeTxt = lad ? (take == null ? '분할 매도 끝' : `분할 매도 ${price(take, m)}`)
+                        : take == null ? '익절 없음 · 추세 꺾이면 매도' : `익절 ${price(take, m)}`;
     const nm = name(p.symbol, m);
     return `<div class="pos">
       <div class="pos-top"><div class="pos-name">${esc(nm || p.symbol)}${nm ? `<small>${esc(p.symbol)}</small>` : ''}</div>
@@ -526,10 +531,10 @@ function demoData(m) {
   const pick = k => snaps[Math.floor(snaps.length * k)].ts;
   trades.push({ ts: pick(0.1), symbol: syms[0][0], side: 'buy', qty: m === 'us' ? 80 : 120, price: syms[0][1] * 0.9, reason: '상승 추세', dry_run: false });
   trades.push({ ts: pick(0.35), symbol: syms[1][0], side: 'buy', qty: m === 'us' ? 130 : 40, price: syms[1][1] * 1.04, reason: '상승 추세', dry_run: false });
-  trades.push({ ts: pick(0.5), symbol: syms[1][0], side: 'sell', qty: m === 'us' ? 130 : 40, price: syms[1][1] * 0.988, reason: '손절 -8.1%', dry_run: false });
+  trades.push({ ts: pick(0.5), symbol: syms[1][0], side: 'sell', qty: m === 'us' ? 130 : 40, price: syms[1][1] * 0.988, reason: '분할 매도 (평단 대비 +25%)', dry_run: false });
   trades.push({ ts: pick(0.7), symbol: syms[1][0], side: 'buy', qty: m === 'us' ? 140 : 45, price: syms[1][1] * 0.95, reason: '상승 추세', dry_run: false });
   trades.push({ ts: pick(0.97), symbol: syms.at(-1)[0], side: 'buy', qty: 10, price: syms.at(-1)[1], reason: '상승 추세', dry_run: true });
-  const pos = (s, qty, avg, cur) => ({ symbol: s, qty, avg_price: avg, current_price: cur, pnl_pct: cur / avg - 1, stop_price: avg * 0.92, take_price: null });
+  const pos = (s, qty, avg, cur) => ({ symbol: s, qty, avg_price: avg, current_price: cur, pnl_pct: cur / avg - 1, stop_price: null, take_price: null, next_add_price: avg * 0.85, next_sell_price: avg * 1.25 });
   const positions = [pos(syms[0][0], trades[0].qty, trades[0].price, syms[0][1]), pos(syms[1][0], trades[3].qty, trades[3].price, syms[1][1])];
   const bench = m === 'us' ? ['SPY', 598.2] : ['069500', 41250];
   const watch = m === 'us' ? ['AAPL', 'MSFT', 'NVDA', 'SPY'] : ['005930', '000660', '035420'];
@@ -546,7 +551,7 @@ function demoData(m) {
     items[s] = { signal: avg(20) > avg(60) ? 'buy' : 'sell', close: c.at(-1), ma_short: +avg(20).toFixed(2), ma_long: +avg(60).toFixed(2) };
   }
   return { market: m, currency: m === 'us' ? 'USD' : 'KRW', updated: snaps.at(-1).ts, benchmark: bench[0],
-    settings: { stop_loss_pct: 0.08, take_profit_pct: null, short_window: 20, long_window: 60, watchlist: watch },
+    settings: { stop_loss_pct: null, take_profit_pct: null, short_window: 20, long_window: 60, watchlist: watch },
     snapshots: snaps, positions, trades, signals: { ts: snaps.at(-1).ts, items }, closes };
 }
 
