@@ -20,6 +20,8 @@ const state = {
   tab: 'home',
   compare: LS.get('compare') === '1',
   symbol: null,
+  orders: { us: null },  // 예약 매도 {symbols, all, reset} (+ sha)
+  saving: false,
 };
 
 const $ = id => document.getElementById(id);
@@ -99,6 +101,70 @@ async function gh(path) {
   });
 }
 
+// ── 예약 매도 ──────────────────────────────────────────
+// data 브랜치의 data/{m}_sell_orders.json 에 남기면 새벽 2시(KST) 실행이 팔고 지움
+const ORDER_FILE = m => `data/${m}_sell_orders.json`;
+const emptyOrders = () => ({ symbols: [], all: false, reset: false, sha: null });
+
+async function loadOrders(repo, m) {
+  const r = await fetch(`https://api.github.com/repos/${repo}/contents/${ORDER_FILE(m)}?ref=${DATA_BRANCH}`, {
+    headers: { Authorization: 'Bearer ' + LS.get('token'), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    cache: 'no-store',
+  });
+  if (r.status === 404) return emptyOrders();
+  if (!r.ok) return null;
+  const meta = await r.json();
+  try {
+    const d = JSON.parse(atob(meta.content.replace(/\s/g, '')));
+    return { symbols: (d.symbols || []).map(String), all: !!d.all, reset: !!d.reset, sha: meta.sha };
+  } catch { return { ...emptyOrders(), sha: meta.sha }; }
+}
+
+async function saveOrders(m, next) {
+  const cur = state.orders[m] || emptyOrders();
+  if (state.demo) { state.orders[m] = { ...next, sha: null }; render(); return; }
+  const repo = LS.get('repo') || DEFAULT_REPO;
+  const empty = !next.symbols.length && !next.all && !next.reset;
+  if (empty && !cur.sha) { state.orders[m] = emptyOrders(); render(); return; }
+  state.saving = true; render();
+  try {
+    const body = empty
+      ? { message: '예약 매도 취소', branch: DATA_BRANCH, sha: cur.sha }
+      : { message: next.all ? (next.reset ? '예약 매도: 전부 팔고 초기화' : '예약 매도: 전부') : `예약 매도: ${next.symbols.join(', ')}`,
+          branch: DATA_BRANCH,
+          content: btoa(JSON.stringify({ symbols: next.symbols, all: next.all, reset: next.reset, requested_at: new Date().toISOString() })),
+          ...(cur.sha ? { sha: cur.sha } : {}) };
+    const r = await fetch(`https://api.github.com/repos/${repo}/contents/${ORDER_FILE(m)}`, {
+      method: empty ? 'DELETE' : 'PUT',
+      headers: { Authorization: 'Bearer ' + LS.get('token'), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: JSON.stringify(body),
+    });
+    if (r.status === 403 || r.status === 404) throw new Error('예약하려면 토큰 권한을 Contents: Read and write 로 바꿔 주세요. (GitHub 토큰 설정에서 수정)');
+    if (r.status === 409 || r.status === 422) { state.orders[m] = await loadOrders(repo, m); throw new Error('그사이 예약이 바뀌었어요. 다시 눌러 주세요.'); }
+    if (!r.ok) throw new Error(`예약을 저장하지 못했어요 (${r.status})`);
+    state.orders[m] = empty ? emptyOrders() : { ...next, sha: (await r.json()).content.sha };
+    setBanner(empty ? '예약 매도를 취소했어요.' : '예약했어요. 한국시간 새벽 2시쯤 팔아요.');
+  } catch (e) {
+    setBanner(e instanceof TypeError ? '네트워크에 연결할 수 없어 예약하지 못했어요.' : e.message, '설정 열기', () => goto('settings'));
+  } finally {
+    state.saving = false; render();
+  }
+}
+
+function toggleReserve(sym) {
+  const m = state.market, o = state.orders[m] || emptyOrders();
+  if (o.all) return saveOrders(m, emptyOrders());  // 전부 예약 중이면 개별 버튼은 전체 취소
+  const has = o.symbols.includes(sym);
+  return saveOrders(m, { ...o, symbols: has ? o.symbols.filter(s => s !== sym) : [...o.symbols, sym] });
+}
+
+function reserveAll() {
+  const m = state.market, o = state.orders[m] || emptyOrders();
+  if (o.all) return saveOrders(m, emptyOrders());
+  if (!confirm('보유 종목을 전부 팔고 기록을 새로 시작할까요?\n한국시간 새벽 2시쯤 시장가로 팔고, 지금까지 기록은 따로 보관돼요.')) return;
+  return saveOrders(m, { symbols: [], all: true, reset: true });
+}
+
 async function load() {
   setBanner('');
   if (state.demo || !LS.get('token')) { state.loading = false; setLoading(false); }
@@ -123,6 +189,8 @@ async function load() {
       state.data[m] = await res.json();
       LS.set('cache.' + m, JSON.stringify(state.data[m]));
     }));
+    const o = await loadOrders(repo, 'us');
+    if (o) state.orders.us = o;
     if (missing === 2) setBanner('아직 기록이 없어요. Actions에서 autotrade를 한 번 실행하면 생겨요.');
   } catch (e) {
     // 오프라인이면 마지막으로 받은 기록을 보여줌
@@ -389,7 +457,23 @@ function renderTable(pts, m) {
   }).reverse().join('') : '<tr><td colspan="3" class="empty-list">기록 없음</td></tr>';
 }
 
+function renderReserveBar(d, m) {
+  const bar = $('reserveBar');
+  const o = state.orders[m];
+  const can = m === 'us' && (state.demo || LS.get('token')) && (d?.positions || []).length;
+  if (m !== 'us') { bar.innerHTML = ''; return; }
+  const note = o?.all ? '한국시간 새벽 2시쯤 <b>전부 팔고</b> 기록을 새로 시작해요.'
+    : o?.symbols?.length ? `한국시간 새벽 2시쯤 <b>${o.symbols.map(esc).join(', ')}</b>을(를) 팔아요.` : '';
+  bar.innerHTML = (note ? `<div class="reserve-note">${note}</div>` : '') +
+    (can || o?.all ? `<button type="button" class="reserve-all${o?.all ? ' on' : ''}" ${state.saving ? 'disabled' : ''}>${o?.all ? '초기화 예약 취소' : '전부 팔고 초기화'}</button>` : '');
+  const b = bar.querySelector('.reserve-all');
+  if (b) b.onclick = reserveAll;
+}
+
 function renderPositions(d, m) {
+  renderReserveBar(d, m);
+  const o = state.orders[m];
+  const canSell = m === 'us' && (state.demo || LS.get('token'));
   const list = (d?.positions || []).slice().sort((a, b) => b.qty * b.current_price - a.qty * a.current_price);
   if (!list.length) {
     $('positions').innerHTML = d ? '<div class="empty-list">보유 종목이 없어요.<br><span>상승 추세 종목이 생기면 다음 자동 실행 때 매수해요.</span></div>'
@@ -417,7 +501,9 @@ function renderPositions(d, m) {
     const takeTxt = lad ? (take == null ? '분할 매도 끝' : `분할 매도 ${price(take, m)}`)
                         : take == null ? '익절 없음 · 추세 꺾이면 매도' : `익절 ${price(take, m)}`;
     const nm = name(p.symbol, m);
-    return `<div class="pos">
+    const queued = !!(o?.all || o?.symbols?.includes(p.symbol));
+    const sellBtn = canSell ? `<button type="button" class="reserve${queued ? ' on' : ''}" data-sym="${esc(p.symbol)}" ${state.saving ? 'disabled' : ''}>${queued ? '예약 취소' : '매도 예약'}</button>` : '';
+    return `<div class="pos${queued ? ' queued' : ''}">
       <div class="pos-top"><div class="pos-name">${esc(nm || p.symbol)}${nm ? `<small>${esc(p.symbol)}</small>` : ''}</div>
         <div class="pos-pnl ${tone(pnl)}">${pct(pnl)}</div></div>
       <div class="pos-sub"><span>${p.qty.toLocaleString()}주 · 평단 ${price(p.avg_price, m)} → 현재 ${price(p.current_price, m)}</span>
@@ -426,8 +512,10 @@ function renderPositions(d, m) {
         <div class="fill ${tone(pnl)}" style="left:${Math.min(a, n)}%;width:${Math.abs(n - a)}%"></div>
         <div class="avg" style="left:${a}%"></div><div class="now" style="left:${n}%"></div></div>
       <div class="meter-labels"><span>${esc(stopTxt)}</span><span>평가 ${money(p.qty * p.current_price, m)}</span><span>${esc(takeTxt)}</span></div>
+      ${sellBtn ? `<div class="pos-actions">${queued ? '<span>새벽 2시쯤 전량 매도</span>' : '<span></span>'}${sellBtn}</div>` : ''}
     </div>`;
   }).join('');
+  $('positions').querySelectorAll('button.reserve').forEach(b => b.onclick = () => toggleReserve(b.dataset.sym));
 }
 
 function renderTrades(d, m) {
