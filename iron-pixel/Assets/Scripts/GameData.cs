@@ -46,6 +46,7 @@ namespace IronPixel
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Exercises
     {
         public const int Bench = 0, Squat = 1, Deadlift = 2, Curl = 3, Count = 4;
