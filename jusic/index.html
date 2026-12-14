@@ -68,6 +68,7 @@
     <section class="panel" data-tab="positions">
       <div class="card">
         <div class="card-head"><h2>보유 종목</h2></div>
+        <div id="reserveBar"></div>
         <div id="positions"></div>
       </div>
     </section>
@@ -100,11 +101,11 @@
     <section class="panel settings" data-tab="settings" id="settingsPanel">
       <div class="card">
         <div class="card-head"><h2>연결 설정</h2></div>
-        <p class="help">비공개 저장소의 기록을 읽으려면 <b>읽기 전용 GitHub 토큰</b>이 필요해요. 토큰은 이 기기에만 저장돼요.</p>
+        <p class="help">비공개 저장소의 기록을 읽으려면 <b>GitHub 토큰</b>이 필요해요. 토큰은 이 기기에만 저장돼요.</p>
         <ol class="help">
           <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate</li>
           <li>Repository access: <b>Only select repositories → jusic</b></li>
-          <li>Permissions → Repository permissions → <b>Contents: Read-only</b></li>
+          <li>Permissions → Repository permissions → <b>Contents: Read-only</b> (보기만) 또는 <b>Read and write</b> (매도 예약 버튼까지 쓰려면)</li>
           <li>만든 토큰을 아래에 붙여넣기</li>
         </ol>
         <form id="settingsForm">
