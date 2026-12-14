@@ -7,6 +7,7 @@ namespace IronPixel
     /// 게임 전체. 씬에 아무것도 놓지 않아도 Play 하면 자동으로 생성된다.
     /// 그림은 160x90 픽셀 캔버스에 그려서 확대, UI는 IMGUI(960x540 가상 해상도).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class GymGame : MonoBehaviour
     {
         enum Mode { Gym, Setup, Lifting, Result, Injury, Sleep, Help, Goal }
@@ -523,7 +524,9 @@ namespace IronPixel
         {
             if (stPanel != null) return;
             white = Texture2D.whiteTexture;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "AppleSDGothicNeo-Regular", "Noto Sans CJK KR", "NanumGothic", "Arial" }, 18);
+            // 웹 빌드에서는 OS 폰트를 못 쓰므로 프로젝트에 넣은 나눔고딕을 우선 사용
+            font = Resources.Load<Font>("Fonts/NanumGothic");
+            if (font == null) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "AppleSDGothicNeo-Regular", "Noto Sans CJK KR", "NanumGothic", "Arial" }, 18);
 
             stLabel = new GUIStyle();
             stLabel.font = font;
