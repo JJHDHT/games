@@ -139,6 +139,7 @@ async function saveOrders(m, next) {
       headers: { Authorization: 'Bearer ' + LS.get('token'), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
       body: JSON.stringify(body),
     });
+    if (empty && r.status === 404) { state.orders[m] = emptyOrders(); setBanner('이미 처리됐거나 취소된 예약이에요.'); return; }
     if (r.status === 403 || r.status === 404) throw new Error('예약하려면 토큰 권한을 Contents: Read and write 로 바꿔 주세요. (GitHub 토큰 설정에서 수정)');
     if (r.status === 409 || r.status === 422) { state.orders[m] = await loadOrders(repo, m); throw new Error('그사이 예약이 바뀌었어요. 다시 눌러 주세요.'); }
     if (!r.ok) throw new Error(`예약을 저장하지 못했어요 (${r.status})`);
