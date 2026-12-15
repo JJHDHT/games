@@ -6,6 +6,25 @@
     <title>Unity Web Player | Iron Pixel</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
+    <!-- iron-pixel-jspi-off -->
+    <script>
+      // 아이폰 사파리에서 화면을 터치하면 멈추는 문제 우회 (Unity 6.7 웹 빌드).
+      // 브라우저에 JSPI(WebAssembly.promising)가 있으면 Unity가 그걸 쓰는데,
+      // 터치 이벤트 처리 중에 promising() 밖에서 Suspending 함수를 불러 SuspendError가 난다.
+      // JSPI를 숨기면 Unity가 JSPI 없는 브라우저용 방식으로 돌아 터치가 정상 동작한다.
+      // Unity 빌드 후처리(Assets/Editor/WebGLSafariFix.cs)가 새 빌드에도 이 블록을 넣는다.
+      (function () {
+        try {
+          if (typeof WebAssembly === "object" && WebAssembly && WebAssembly.promising) {
+            delete WebAssembly.promising;
+            delete WebAssembly.Suspending;
+            if (WebAssembly.promising) WebAssembly.promising = undefined;
+          }
+        } catch (e) {
+          console.warn("JSPI off failed", e);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
