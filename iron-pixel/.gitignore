@@ -8,3 +8,10 @@
 *.csproj
 *.sln
 .vs/
+
+# Unity가 자동으로 만드는 파일 / 개인 편집기 설정
+*.slnx
+/.vscode/
+/Data/
+/Assets/Resources/BillingMode.json
+/Assets/Resources/BillingMode.json.meta
