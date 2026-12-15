@@ -57,6 +57,7 @@ namespace IronPixel
         float setE1RM;
         readonly float[] setGain = new float[Muscle.Count];
         string resultTitle = "";
+        string failWhy = "";    // 실패했을 때 결과 화면에 보여 줄 원인 (처음 생긴 것 하나만)
         readonly List<string> resultLines = new List<string>();
         int hurtPart, hurtDays;
         readonly List<string> hurtCauses = new List<string>();
@@ -70,6 +71,10 @@ namespace IronPixel
         string toast = ""; float toastT;
         bool spaceHeld;
         float resetArmedT;
+        bool touchUi;           // 터치 화면이면 PC 키 안내(Space·Esc 등)를 숨긴다. 마지막에 쓴 입력(터치/키보드)을 따른다.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern int IronPixel_TouchUi();
+#endif
 
         Exercise Ex { get { return Exercises.All[exIdx]; } }
         float MaxEnergy { get { return 60f + s.stamina; } }
@@ -88,6 +93,7 @@ namespace IronPixel
             benchBg = canvas.Snapshot();
             canvas.Restore(gymBg);
             invertTilt = PlayerPrefs.GetInt(InvertKey, 0) == 1;
+            touchUi = GuessTouchUi();
             Load();
         }
 
@@ -115,6 +121,7 @@ namespace IronPixel
             if (popT > 0f) popT -= dt;
             if (toastT > 0f) toastT -= dt;
             if (resetArmedT > 0f) resetArmedT -= dt;
+            if (Input.touchCount > 0) touchUi = true;
             shake = Mathf.Max(0f, shake - dt * 1.5f);
             if (mode == Mode.Lifting) UpdateLift(dt);
             if (mode == Mode.Lifting && Bench && phase == Phase.Gauge) BenchPollInput();
@@ -158,6 +165,8 @@ namespace IronPixel
 
         void Pop(string msg, Color col) { pop = msg; popColor = col; popT = 0.9f; }
 
+        void SetFailWhy(string why) { if (failWhy.Length == 0) failWhy = why; }
+
         // ───────────────────────── 행동 ─────────────────────────
         void OpenSetup(int i)
         {
@@ -180,6 +189,7 @@ namespace IronPixel
             repsDone = nPerfect = nGood = nSloppy = 0;
             exhausted = false;
             newRecord = false;
+            failWhy = "";
             setWasWarm = s.warmedUp[exIdx];
             for (int m = 0; m < Muscle.Count; m++) setGain[m] = 0f;
             mode = Mode.Lifting;
@@ -243,6 +253,7 @@ namespace IronPixel
             Grade g = d <= zoneW * 0.25f ? Grade.Perfect
                     : d <= zoneW * 0.5f ? Grade.Good
                     : d <= zoneW ? Grade.Sloppy : Grade.Fail;
+            if (g == Grade.Fail) SetFailWhy("바늘이 주황 구간 밖에 있을 때 눌렀다.");
             ApplyRep(g);
         }
 
@@ -369,6 +380,7 @@ namespace IronPixel
         {
             RecordSet();
             resultLines.Clear();
+            if (failWhy.Length > 0) resultLines.Add("<color=#ff9090>실패 원인: " + failWhy + "</color>");
             resultLines.Add(Ex.name + "  " + weight.ToString("0.#") + "kg × " + repsDone + "회  (목표 " + targetReps + "회)");
             resultLines.Add("PERFECT " + nPerfect + "  ·  GOOD " + nGood + "  ·  자세 무너짐 " + nSloppy);
             if (repsDone > 0)
@@ -554,16 +566,16 @@ namespace IronPixel
 
             stLabel = new GUIStyle();
             stLabel.font = font;
-            stLabel.fontSize = 18;
+            stLabel.fontSize = 20;
             stLabel.normal.textColor = new Color(0.95f, 0.93f, 0.88f);
             stLabel.richText = true;
             stLabel.wordWrap = true;
 
-            stSmall = new GUIStyle(stLabel); stSmall.fontSize = 15;
-            stTitle = new GUIStyle(stLabel); stTitle.fontSize = 24; stTitle.fontStyle = FontStyle.Bold;
-            stBig = new GUIStyle(stLabel); stBig.fontSize = 34; stBig.fontStyle = FontStyle.Bold; stBig.alignment = TextAnchor.MiddleCenter;
+            stSmall = new GUIStyle(stLabel); stSmall.fontSize = 18;
+            stTitle = new GUIStyle(stLabel); stTitle.fontSize = 26; stTitle.fontStyle = FontStyle.Bold;
+            stBig = new GUIStyle(stLabel); stBig.fontSize = 36; stBig.fontStyle = FontStyle.Bold; stBig.alignment = TextAnchor.MiddleCenter;
             stCenter = new GUIStyle(stLabel); stCenter.alignment = TextAnchor.MiddleCenter;
-            stPop = new GUIStyle(stBig); stPop.fontSize = 40;
+            stPop = new GUIStyle(stBig); stPop.fontSize = 44;
 
             stPanel = new GUIStyle();
             stPanel.normal.background = FrameTex(new Color32(16, 12, 20, 255), new Color32(110, 96, 140, 230), new Color32(30, 24, 42, 225));
@@ -572,6 +584,7 @@ namespace IronPixel
             stButton = new GUIStyle(stLabel);
             stButton.alignment = TextAnchor.MiddleCenter;
             stButton.wordWrap = false;
+            stButton.fontSize = 22;
             stButton.border = new RectOffset(3, 3, 3, 3);
             stButton.normal.background = FrameTex(new Color32(16, 12, 20, 255), new Color32(150, 130, 190, 255), new Color32(76, 62, 108, 255));
             stButton.hover.background = FrameTex(new Color32(16, 12, 20, 255), new Color32(190, 170, 230, 255), new Color32(104, 86, 148, 255));
@@ -597,11 +610,24 @@ namespace IronPixel
 
         bool Btn(Rect r, string text) { return GUI.Button(r, text, stButton); }
 
+        static bool GuessTouchUi()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return IronPixel_TouchUi() != 0;   // 손가락이 주 입력인 기기 (주소 뒤 ?touch=1 / ?touch=0 으로 강제 가능)
+#else
+            return Application.isMobilePlatform;
+#endif
+        }
+
+        /// <summary>PC 키 안내 꼬리표. 터치 화면에서는 빈 문자열.</summary>
+        string K(string key) { return touchUi ? "" : "  <size=17><color=#b8b0d0>(" + key + ")</color></size>"; }
+
         void HandleKeys()
         {
             Event e = Event.current;
             if (e.type == EventType.KeyUp && e.keyCode == KeyCode.Space) { spaceHeld = false; return; }
             if (e.type != EventType.KeyDown || e.keyCode == KeyCode.None) return;
+            touchUi = false;   // 키보드를 쓰면 키 안내를 다시 보여 준다
 
             switch (e.keyCode)
             {
@@ -658,12 +684,12 @@ namespace IronPixel
             if (mode == Mode.Lifting && phase == Phase.Hurt)
                 Fill(new Rect(0, 0, VW, VH), new Color(1f, 0f, 0f, 0.25f * Mathf.Abs(Mathf.Sin(animT * 12f))));
 
-            DrawTopBar();
+            if (mode != Mode.Help) DrawTopBar();   // 도움말은 화면 전체를 쓴다
 
             switch (mode)
             {
                 case Mode.Gym: DrawStats(); DrawGymMenu(); break;
-                case Mode.Setup: DrawStats(); DrawSetup(); break;
+                case Mode.Setup: DrawSetup(); break;
                 case Mode.Lifting: DrawLifting(); break;
                 case Mode.Result: DrawResult(); break;
                 case Mode.Injury: DrawInjury(); break;
@@ -676,7 +702,7 @@ namespace IronPixel
             {
                 Color c = popColor; c.a = Mathf.Clamp01(popT * 2f);
                 GUI.color = new Color(0, 0, 0, c.a);
-                Rect pr = Bench ? new Rect(20, 150, 340, 60) : new Rect(280, 140, 400, 60);
+                Rect pr = Bench ? new Rect(10, 150, 360, 64) : new Rect(260, 150, 440, 64);
                 GUI.Label(new Rect(pr.x + 3, pr.y + 3, pr.width, pr.height), pop, stPop);
                 GUI.color = c;
                 GUI.Label(pr, pop, stPop);
@@ -685,7 +711,7 @@ namespace IronPixel
 
             if (toastT > 0f)
             {
-                Rect r = new Rect(230, 420, 500, 44);
+                Rect r = new Rect(220, 394, 520, 64);
                 GUI.color = new Color(1, 1, 1, Mathf.Clamp01(toastT * 2f));
                 GUI.Box(r, GUIContent.none, stPanel);
                 GUI.Label(r, toast, stCenter);
@@ -693,50 +719,53 @@ namespace IronPixel
             }
         }
 
+        // 크기 기준: 폰 가로(사파리 주소창 포함)에서 가상 1px ≈ 0.63 CSS px.
+        // 글자는 18px 이상(본문 20), 누르는 버튼은 높이 56~62px 이상.
         void DrawTopBar()
         {
-            Rect r = new Rect(10, 8, 940, 42);
+            Rect r = new Rect(10, 8, 940, 44);
             GUI.Box(r, GUIContent.none, stPanel);
-            GUI.Label(new Rect(24, 15, 110, 30), "<b>DAY " + s.day + "</b>", stLabel);
-            GUI.Label(new Rect(130, 15, 70, 30), "에너지", stLabel);
-            Bar(new Rect(200, 19, 200, 20), s.energy / MaxEnergy, new Color(0.35f, 0.85f, 0.45f));
-            GUI.Label(new Rect(410, 15, 90, 30), Mathf.CeilToInt(s.energy) + "/" + Mathf.CeilToInt(MaxEnergy), stSmall);
-            GUI.Label(new Rect(500, 15, 120, 30), "식사 " + s.meals + "/" + Balance.MealsPerDay, stLabel);
+            GUI.Label(new Rect(24, 16, 116, 30), "<b>DAY " + s.day + "</b>", stLabel);
+            GUI.Label(new Rect(140, 16, 70, 30), "에너지", stLabel);
+            Bar(new Rect(212, 20, 196, 20), s.energy / MaxEnergy, new Color(0.35f, 0.85f, 0.45f));
+            GUI.Label(new Rect(416, 16, 96, 30), Mathf.CeilToInt(s.energy) + "/" + Mathf.CeilToInt(MaxEnergy), stLabel);
+            GUI.Label(new Rect(516, 16, 116, 30), "식사 " + s.meals + "/" + Balance.MealsPerDay, stLabel);
             string tot = Total3.ToString("0");
-            GUI.Label(new Rect(630, 15, 310, 30), "3대 합계 <color=#ffd84a><b>" + tot + "</b></color> / " + Balance.GoalTotal.ToString("0") + "kg", stLabel);
+            GUI.Label(new Rect(640, 16, 300, 30), "3대 합계 <color=#ffd84a><b>" + tot + "</b></color> / " + Balance.GoalTotal.ToString("0") + "kg", stLabel);
         }
 
         void DrawStats()
         {
-            Rect r = new Rect(10, 58, 250, 330);
+            Rect r = new Rect(10, 58, 262, 400);
             GUI.Box(r, GUIContent.none, stPanel);
-            float x = r.x + 14, y = r.y + 10;
-            GUI.Label(new Rect(x, y, 220, 30), "<b>근력</b>  <size=13><color=#a8a0c0>(초록 = 자고 나면 성장)</color></size>", stLabel);
-            y += 34;
+            float x = r.x + 14, y = r.y + 10, w = r.width - 28;
+            GUI.Label(new Rect(x, y, w, 28), "<b>근력</b>", stLabel);
+            GUI.Label(new Rect(x, y + 28, w, 24), "<color=#a8a0c0>(초록 = 자고 나면 성장)</color>", stSmall);
+            y += 58;
             for (int m = 0; m < Muscle.Count; m++)
             {
                 string pend = s.pending[m] > 0.005f ? "  <color=#8cff8c>+" + s.pending[m].ToString("0.00") + "</color>" : "";
-                GUI.Label(new Rect(x, y, 230, 26), Muscle.Names[m] + "  <b>" + s.stat[m].ToString("0.0") + "</b>" + pend, stLabel);
-                y += 24;
+                GUI.Label(new Rect(x, y, w, 28), Muscle.Names[m] + "  <b>" + s.stat[m].ToString("0.0") + "</b>" + pend, stLabel);
+                y += 28;
                 float f = s.fatigue[m] / 100f;
-                GUI.Label(new Rect(x, y - 2, 40, 20), "<size=13>피로</size>", stSmall);
-                Bar(new Rect(x + 40, y + 1, 170, 12), f, Color.Lerp(new Color(1f, 0.8f, 0.3f), new Color(1f, 0.25f, 0.2f), f));
-                y += 22;
+                GUI.Label(new Rect(x, y, 44, 24), "피로", stSmall);
+                Bar(new Rect(x + 44, y + 5, w - 44, 14), f, Color.Lerp(new Color(1f, 0.8f, 0.3f), new Color(1f, 0.25f, 0.2f), f));
+                y += 26;
             }
             y += 6;
-            GUI.Label(new Rect(x, y, 230, 26), "체력  <b>" + s.stamina.ToString("0.0") + "</b>", stLabel);
-            y += 30;
+            GUI.Label(new Rect(x, y, w, 28), "체력  <b>" + s.stamina.ToString("0.0") + "</b>", stLabel);
+            y += 32;
             string inj = "";
             for (int p = 0; p < BodyPart.Count; p++)
                 if (s.injuryDays[p] > 0) inj += (inj.Length > 0 ? ", " : "") + BodyPart.Names[p] + " " + s.injuryDays[p] + "일";
-            GUI.Label(new Rect(x, y, 230, 50), inj.Length > 0 ? "<color=#ff7070>부상: " + inj + "</color>" : "<color=#8cff8c>부상 없음</color>", stSmall);
+            GUI.Label(new Rect(x, y, w, 50), inj.Length > 0 ? "<color=#ff7070>부상: " + inj + "</color>" : "<color=#8cff8c>부상 없음</color>", stSmall);
         }
 
         void DrawGymMenu()
         {
-            Rect r = new Rect(690, 58, 260, 330);
+            Rect r = new Rect(688, 58, 262, 400);
             GUI.Box(r, GUIContent.none, stPanel);
-            GUI.Label(new Rect(r.x + 14, r.y + 10, 230, 30), "<b>운동 선택</b>  <size=13><color=#a8a0c0>(1~4)</color></size>", stLabel);
+            GUI.Label(new Rect(r.x + 14, r.y + 10, r.width - 28, 30), "<b>운동 선택</b>" + K("1~4"), stLabel);
             float y = r.y + 46;
             for (int i = 0; i < Exercises.Count; i++)
             {
@@ -746,67 +775,69 @@ namespace IronPixel
                     ? "<color=#ff8080>부상 회복 중 (" + blocked + "일)</color>"
                     : (s.bestE1RM[i] > 0f ? "기록 1RM " + s.bestE1RM[i].ToString("0.#") + "kg" : "기록 없음");
                 GUI.enabled = blocked == 0;
-                if (Btn(new Rect(r.x + 10, y, 240, 62), e.name + "\n<size=14>" + sub + "</size>")) OpenSetup(i);
+                if (Btn(new Rect(r.x + 10, y, r.width - 20, 80), e.name + "\n<size=18>" + sub + "</size>")) OpenSetup(i);
                 GUI.enabled = true;
-                y += 68;
+                y += 86;
             }
 
-            float bx = 480 - 214;
-            if (Btn(new Rect(bx, 478, 136, 48), "식사 " + s.meals + "/" + Balance.MealsPerDay)) Eat();
-            if (Btn(new Rect(bx + 146, 478, 136, 48), "잠자기")) Sleep();
-            if (Btn(new Rect(bx + 292, 478, 136, 48), "도움말")) mode = Mode.Help;
+            const float bw = 176f, gap = 12f, by = 468f;
+            float bx = (VW - (bw * 3f + gap * 2f)) * 0.5f;
+            if (Btn(new Rect(bx, by, bw, 62), "식사 " + s.meals + "/" + Balance.MealsPerDay)) Eat();
+            if (Btn(new Rect(bx + bw + gap, by, bw, 62), "잠자기")) Sleep();
+            if (Btn(new Rect(bx + (bw + gap) * 2f, by, bw, 62), "도움말")) mode = Mode.Help;
         }
 
         void DrawSetup()
         {
             Exercise e = Ex;
-            Rect r = new Rect(690, 58, 260, 470);
+            Rect r = new Rect(600, 58, 350, 476);
             GUI.Box(r, GUIContent.none, stPanel);
-            float x = r.x + 14, y = r.y + 10, w = 232;
+            float x = r.x + 16, y = r.y + 10, w = r.width - 32;
 
-            GUI.Label(new Rect(x, y, w, 32), "<b>" + e.name + "</b>", stTitle); y += 34;
-            GUI.Label(new Rect(x, y, w, 24), "<color=#b8b0d0>" + e.desc + "</color>", stSmall); y += 32;
+            GUI.Label(new Rect(x, y, w, 34), "<b>" + e.name + "</b>", stTitle); y += 33;
+            GUI.Label(new Rect(x, y, w, 24), "<color=#b8b0d0>" + e.desc + "</color>", stSmall); y += 25;
 
-            GUI.Label(new Rect(x, y, w, 44), weight.ToString("0.#") + " kg", stBig); y += 46;
+            GUI.Label(new Rect(x, y, w, 46), weight.ToString("0.#") + " kg", stBig); y += 46;
             float[] steps = { -10f, -2.5f, 2.5f, 10f };
             string[] lbl = { "-10", "-2.5", "+2.5", "+10" };
+            float bw = (w - 24f) / 4f;
             for (int i = 0; i < 4; i++)
-                if (Btn(new Rect(x + i * 59, y, 54, 36), lbl[i])) ChangeWeight(steps[i]);
-            y += 46;
+                if (Btn(new Rect(x + i * (bw + 8f), y, bw, 56), lbl[i])) ChangeWeight(steps[i]);
+            y += 62;
 
-            GUI.Label(new Rect(x, y + 6, 100, 30), "목표 반복", stLabel);
-            if (Btn(new Rect(x + 100, y, 40, 36), "-")) targetReps = Mathf.Max(1, targetReps - 1);
-            GUI.Label(new Rect(x + 140, y, 52, 36), "<b>" + targetReps + "회</b>", stCenter);
-            if (Btn(new Rect(x + 192, y, 40, 36), "+")) targetReps = Mathf.Min(20, targetReps + 1);
-            y += 48;
+            GUI.Label(new Rect(x, y + 15, 112, 28), "목표 반복", stLabel);
+            if (Btn(new Rect(x + w - 196, y, 64, 56), "-")) targetReps = Mathf.Max(1, targetReps - 1);
+            GUI.Label(new Rect(x + w - 132, y, 68, 56), "<b>" + targetReps + "회</b>", stCenter);
+            if (Btn(new Rect(x + w - 64, y, 64, 56), "+")) targetReps = Mathf.Min(20, targetReps + 1);
+            y += 62;
 
             Color fc;
             string feel = Feel(Ratio(), out fc);
             GUI.Label(new Rect(x, y, 60, 28), "느낌", stLabel);
             GUI.color = fc;
-            GUI.Label(new Rect(x + 50, y, w - 50, 28), "<b>" + feel + "</b>", stLabel);
+            GUI.Label(new Rect(x + 52, y, w - 52, 28), "<b>" + feel + "</b>", stLabel);
             GUI.color = Color.white;
-            y += 32;
+            y += 30;
 
             string rec = s.bestE1RM[exIdx] > 0f
                 ? "기록 1RM " + s.bestE1RM[exIdx].ToString("0.#") + "kg\n최고 " + s.bestWeight[exIdx].ToString("0.#") + "kg × " + s.bestWeightReps[exIdx] + "회"
                 : "아직 기록이 없다.\n가벼운 무게부터 감을 잡자.";
-            GUI.Label(new Rect(x, y, w, 44), rec, stSmall); y += 48;
+            GUI.Label(new Rect(x, y, w, 46), rec, stSmall); y += 46;
             GUI.Label(new Rect(x, y, w, 24),
                 s.warmedUp[exIdx] ? "<color=#8cff8c>워밍업 완료</color>" : "<color=#ffb060>워밍업 전 — 첫 세트는 가볍게!</color>", stSmall);
-            y += 34;
 
-            if (Btn(new Rect(x, y, w, 46), "<b>시작</b>  <size=14>(Space)</size>")) StartSet();
-            y += 52;
-            if (Btn(new Rect(x, y, w, 38), "뒤로  <size=14>(Esc)</size>")) mode = Mode.Gym;
-            if (Bench) DrawBenchSetupExtras(new Rect(x, y + 44, w, 40));
+            // 아래 버튼은 운동이 바뀌어도 같은 자리 (엄지가 기억하도록)
+            float by = r.yMax - 74;
+            if (Bench) DrawBenchSetupExtras(new Rect(x, by - 56, w, 48));
+            if (Btn(new Rect(x, by, 110, 62), "뒤로" + K("Esc"))) mode = Mode.Gym;
+            if (Btn(new Rect(x + 120, by, w - 120, 62), "<b>시작</b>" + K("Space"))) StartSet();
         }
 
         void DrawLifting()
         {
             if (Bench) { DrawLiftingBench(); return; }
-            Rect stopBtn = new Rect(780, 474, 160, 44);
-            Rect liftBtn = new Rect(780, 376, 160, 88);
+            Rect stopBtn = new Rect(758, 470, 192, 60);
+            Rect liftBtn = new Rect(758, 358, 192, 102);
 
             // 터치·클릭: 화면 어디든 손을 대는 순간 바로 들기 (떼는 순간이 아니라서 타이밍이 정확).
             // 폰에는 Space 키가 없으니 이게 들기 버튼 역할. "그만하기" 버튼 위만 빼고.
@@ -820,16 +851,15 @@ namespace IronPixel
                 }
             }
 
-            Rect hr = new Rect(280, 58, 400, 70);
-            GUI.Box(hr, GUIContent.none, stPanel);
-            GUI.Label(new Rect(hr.x, hr.y + 6, hr.width, 30), "<b>" + Ex.name + "  " + weight.ToString("0.#") + "kg</b>", stCenter);
-            GUI.Label(new Rect(hr.x, hr.y + 34, hr.width, 30), "<size=26><b>" + repsDone + "</b></size> / " + targetReps + "회", stCenter);
+            DrawLiftHeader();
 
             // 게이지
-            Rect g = new Rect(230, 466, 500, 40);
-            GUI.Box(new Rect(g.x - 8, g.y - 34, g.width + 16, g.height + 44), GUIContent.none, stPanel);
-            string hint = phase == Phase.Gauge ? "초록에 맞춰 <b>Space</b> · 클릭 · 터치!" : (phase == Phase.Rep ? "영차…!" : "");
-            GUI.Label(new Rect(g.x, g.y - 30, g.width, 26), hint, stCenter);
+            Rect g = new Rect(230, 474, 500, 44);
+            GUI.Box(new Rect(g.x - 10, g.y - 44, g.width + 20, g.height + 56), GUIContent.none, stPanel);
+            string hint = phase == Phase.Gauge
+                ? (touchUi ? "초록에 맞춰 <b>터치</b>!" : "초록에 맞춰 <b>Space</b> · 클릭!")
+                : (phase == Phase.Rep ? "영차…!" : "");
+            GUI.Label(new Rect(g.x, g.y - 38, g.width, 30), hint, stCenter);
             Fill(g, new Color(0.08f, 0.06f, 0.1f));
             DrawZone(g, zoneC, zoneW, new Color(1f, 0.6f, 0.2f, 0.85f));
             DrawZone(g, zoneC, zoneW * 0.5f, new Color(0.3f, 0.9f, 0.35f));
@@ -839,14 +869,29 @@ namespace IronPixel
 
             // 폰에서 누를 곳이 보이도록 큰 들기 버튼 (실제 입력은 위의 화면 터치 처리가 받음)
             if (phase == Phase.Gauge)
-                GUI.Box(liftBtn, "<size=30><b>들기!</b></size>\n<size=13>화면 어디든 터치</size>", stButton);
+                GUI.Box(liftBtn, "<size=34><b>들기!</b></size>\n<size=18>" + (touchUi ? "화면 어디든 터치" : "Space · 클릭") + "</size>", stButton);
 
-            // 에너지/피로
-            GUI.Label(new Rect(16, 470, 200, 24), "<size=14>에너지</size>", stSmall);
-            Bar(new Rect(16, 494, 190, 14), s.energy / MaxEnergy, new Color(0.35f, 0.85f, 0.45f));
-            GUI.Label(new Rect(16, 510, 200, 24), "<size=14>피로 " + Mathf.RoundToInt(FatigueOf(Ex)) + "</size>", stSmall);
+            DrawEnergyFatigue();
 
-            if (phase == Phase.Gauge && Btn(stopBtn, "그만하기 <size=14>(Esc)</size>")) StopSetEarly();
+            if (phase == Phase.Gauge && Btn(stopBtn, "그만하기" + K("Esc"))) StopSetEarly();
+        }
+
+        /// <summary>세트 중 위쪽 가운데: 운동 이름·무게와 반복 수</summary>
+        void DrawLiftHeader()
+        {
+            Rect hr = new Rect(270, 58, 420, 82);
+            GUI.Box(hr, GUIContent.none, stPanel);
+            GUI.Label(new Rect(hr.x, hr.y + 8, hr.width, 30), "<b>" + Ex.name + "  " + weight.ToString("0.#") + "kg</b>", stCenter);
+            GUI.Label(new Rect(hr.x, hr.y + 38, hr.width, 40), "<size=30><b>" + repsDone + "</b></size> / " + targetReps + "회", stCenter);
+        }
+
+        /// <summary>세트 중 왼쪽 아래: 에너지·피로</summary>
+        void DrawEnergyFatigue()
+        {
+            GUI.Box(new Rect(8, 466, 206, 68), GUIContent.none, stPanel);   // 배경 그림 위에서도 읽히게
+            GUI.Label(new Rect(18, 472, 66, 26), "에너지", stSmall);
+            Bar(new Rect(84, 477, 120, 16), s.energy / MaxEnergy, new Color(0.35f, 0.85f, 0.45f));
+            GUI.Label(new Rect(18, 500, 186, 26), "피로 " + Mathf.RoundToInt(FatigueOf(Ex)), stSmall);
         }
 
         void DrawZone(Rect g, float c, float half, Color col)
@@ -855,17 +900,25 @@ namespace IronPixel
             Fill(new Rect(g.x + a * g.width, g.y + 2, Mathf.Max(2f, (b - a) * g.width), g.height - 4), col);
         }
 
-        Rect Modal(string title, float h)
+        const float ModalW = 580f;
+
+        /// <summary>가운데 창. 높이는 줄 수에 맞춰 늘어난다 (글자가 커져도 아래 버튼과 겹치지 않게).</summary>
+        Rect Modal(string title, List<string> lines)
         {
-            Rect r = new Rect(230, 270 - h * 0.5f, 500, h);
+            float h = 70f + 90f;
+            foreach (string l in lines) h += stLabel.CalcHeight(new GUIContent(l), ModalW - 60f) + 8f;
+            h = Mathf.Clamp(h, 240f, VH - 12f);
+            float y = Mathf.Clamp((VH - h) * 0.5f + 10f, 6f, VH - 6f - h);
+            Rect r = new Rect((VW - ModalW) * 0.5f, y, ModalW, h);
             GUI.Box(r, GUIContent.none, stPanel);
-            GUI.Label(new Rect(r.x, r.y + 14, r.width, 36), title, stBig);
+            GUI.Label(new Rect(r.x, r.y + 14, r.width, 44), title, stBig);
+            DrawLines(r, r.y + 70, lines);
             return r;
         }
 
         bool ModalButton(Rect r, string text)
         {
-            return Btn(new Rect(r.x + 150, r.yMax - 62, 200, 46), text + "  <size=14>(Space)</size>");
+            return Btn(new Rect(r.center.x - 130, r.yMax - 76, 260, 62), text + K("Space"));
         }
 
         void DrawLines(Rect r, float y, List<string> lines)
@@ -880,25 +933,23 @@ namespace IronPixel
 
         void DrawResult()
         {
-            Rect r = Modal(resultTitle, 380);
-            DrawLines(r, r.y + 70, resultLines);
+            Rect r = Modal(resultTitle, resultLines);
             if (ModalButton(r, "확인")) CloseModal();
         }
 
         void DrawInjury()
         {
-            Rect r = Modal("<color=#ff5050>부상!</color>", 400);
             var lines = new List<string>();
             lines.Add("<b>" + BodyPart.Names[hurtPart] + "</b>을(를) 다쳤다. <b>" + hurtDays + "일</b> 동안 관련 운동 불가.");
             lines.Add("<color=#b8b0d0>원인</color>");
+            if (failWhy.Length > 0) lines.Add("· " + failWhy);
             foreach (string c in hurtCauses) lines.Add("· " + c);
-            DrawLines(r, r.y + 70, lines);
+            Rect r = Modal("<color=#ff5050>부상!</color>", lines);
             if (ModalButton(r, "끙…")) CloseModal();
         }
 
         void DrawSleep()
         {
-            Rect r = Modal("DAY " + s.day + " 아침", 400);
             var lines = new List<string>();
             lines.Add("푹 잤다. 근육이 자랐다!");
             string g = "";
@@ -908,44 +959,44 @@ namespace IronPixel
             lines.Add("어제 식사 " + sleptMeals + "/" + Balance.MealsPerDay + " → 성장 효율 " + Mathf.RoundToInt((0.55f + 0.15f * sleptMeals) * 100f) + "%");
             if (sleptRestDay) lines.Add("완전 휴식일 보너스: 피로가 크게 풀렸다.");
             lines.Add("에너지 완전 회복 (" + Mathf.CeilToInt(MaxEnergy) + ")");
-            DrawLines(r, r.y + 70, lines);
+            Rect r = Modal("DAY " + s.day + " 아침", lines);
             if (ModalButton(r, "운동 가자")) CloseModal();
         }
 
         void DrawHelp()
         {
-            Rect r = new Rect(150, 60, 660, 460);
+            Rect r = new Rect(20, 10, 920, 520);
             GUI.Box(r, GUIContent.none, stPanel);
-            GUI.Label(new Rect(r.x, r.y + 12, r.width, 36), "도움말", stBig);
+            GUI.Label(new Rect(r.x, r.y + 10, r.width, 44), "도움말", stBig);
             var lines = new List<string> {
                 "운동을 고르고 무게·반복 수를 정한 뒤 시작한다.",
-                "바늘이 <color=#8cff8c>초록</color>에 올 때 Space·클릭·터치. 가운데일수록 좋다. <color=#ffb060>주황</color> = 자세 무너짐(부상↑), 바깥 = 실패.",
-                "<b>벤치프레스</b>: 폰을 좌우로 <color=#8cff8c>기울여</color> 바를 수평으로, 줄어드는 원이 맞을 때 그쪽 <color=#8cff8c>화면을 터치</color>. (PC: A/D, F/J)",
+                "바늘이 <color=#8cff8c>초록</color>에 올 때 " + (touchUi ? "화면을 터치" : "Space·클릭") + ". 가운데일수록 좋다. <color=#ffb060>주황</color> = 자세 무너짐(부상↑), 바깥 = 실패.",
+                "<b>벤치프레스</b>: 폰을 좌우로 <color=#8cff8c>기울여</color> 바를 수평으로, 줄어드는 원이 맞을 때 그쪽 <color=#8cff8c>화면을 터치</color>.",
                 "무거울수록 어렵고, 힘이 다 빠지면 더 어렵다.",
                 "<color=#ff7070>자기 한계보다 무거운 무게는 크게 다칠 수 있다.</color> 그날 첫 세트는 가볍게 워밍업!",
                 "근육은 <b>잠잘 때</b> 자란다. 식사를 하면 더 많이 자란다.",
                 "피로가 쌓이면 힘이 떨어지고 부상 위험이 커진다. 쉬는 날도 필요하다.",
                 "목표: <color=#ffd84a>3대(벤치+스쿼트+데드) 1RM 합계 500kg</color>",
             };
-            DrawLines(r, r.y + 62, lines);
+            if (!touchUi) lines.Insert(3, "<color=#b8b0d0>PC: A/D로 기울이기, F/J로 원 치기</color>");   // 줄 끝에서 갈리지 않게 따로 한 줄
+            DrawLines(r, r.y + 64, lines);
 
             bool armed = resetArmedT > 0f;
-            if (Btn(new Rect(r.x + 20, r.yMax - 60, 180, 44), armed ? "<color=#ff8080>정말 초기화?</color>" : "처음부터"))
+            if (Btn(new Rect(r.x + 20, r.yMax - 74, 200, 60), armed ? "<color=#ff8080>정말 초기화?</color>" : "처음부터"))
             {
                 if (armed) ResetAll(); else resetArmedT = 3f;
             }
-            if (Btn(new Rect(r.xMax - 220, r.yMax - 60, 200, 44), "닫기  <size=14>(Space)</size>")) mode = Mode.Gym;
+            if (Btn(new Rect(r.xMax - 240, r.yMax - 74, 220, 60), "닫기" + K("Space"))) mode = Mode.Gym;
         }
 
         void DrawGoal()
         {
-            Rect r = Modal("<color=#ffd84a>3대 500 달성!</color>", 300);
             var lines = new List<string> {
                 "DAY " + s.day + "에 3대 " + Total3.ToString("0") + "kg 달성!",
                 "총 " + s.totalSets + "세트, 부상 " + s.injuriesTotal + "회.",
                 "계속 운동해서 기록을 더 늘려 보자.",
             };
-            DrawLines(r, r.y + 70, lines);
+            Rect r = Modal("<color=#ffd84a>3대 500 달성!</color>", lines);
             if (ModalButton(r, "득근!")) CloseModal();
         }
     }

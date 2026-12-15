@@ -16,8 +16,8 @@ namespace IronPixel
         const float TiltRange = 18f;       // 폰을 이만큼 돌리면 입력 최대 (너무 크면 폰이 세로로 바뀐다)
         const float TiltGain = 24f;        // 입력 최대일 때 바가 기울어지는 각도
 
-        static readonly Rect BenchStopRect = new Rect(790, 58, 160, 38);
-        static readonly Rect BenchMeterRect = new Rect(250, 484, 460, 30);
+        static readonly Rect BenchStopRect = new Rect(758, 58, 192, 56);
+        static readonly Rect BenchMeterRect = new Rect(236, 484, 488, 36);
 
         struct Ring
         {
@@ -121,11 +121,13 @@ namespace IronPixel
                     g.done = true; g.grade = Grade.Fail; g.doneClock = clock;
                     rings[i] = g;
                     Pop("놓쳤다!", new Color(1f, 0.3f, 0.3f));
+                    SetFailWhy((g.side == 0 ? "왼쪽" : "오른쪽") + " 원을 제때 터치하지 못했다.");
                 }
             }
 
             if (slipT > 0.8f)
             {
+                SetFailWhy("바가 " + (barAngle > 0f ? "오른쪽" : "왼쪽") + "으로 30° 넘게 기울었다.");
                 BenchEnd(Grade.Fail);
                 resultTitle = "바가 기울어서 미끄러졌다!";
                 return;
@@ -206,7 +208,10 @@ namespace IronPixel
                 case Grade.Perfect: Pop("PERFECT!", new Color(1f, 0.85f, 0.2f)); break;
                 case Grade.Good: Pop("GOOD", new Color(0.4f, 1f, 0.4f)); break;
                 case Grade.Sloppy: Pop(diff < 0f ? "조금 일렀다" : "조금 늦었다", new Color(1f, 0.55f, 0.2f)); break;
-                default: Pop(diff < 0f ? "너무 일렀다!" : "너무 늦었다!", new Color(1f, 0.3f, 0.3f)); break;
+                default:
+                    Pop(diff < 0f ? "너무 일렀다!" : "너무 늦었다!", new Color(1f, 0.3f, 0.3f));
+                    SetFailWhy((r.side == 0 ? "왼쪽" : "오른쪽") + " 원을 " + a.ToString("0.00") + "초 " + (diff < 0f ? "일찍" : "늦게") + " 터치했다.");
+                    break;
             }
             BenchCheckDone();
         }
@@ -395,10 +400,7 @@ namespace IronPixel
         {
             EnsureRingTex();
 
-            Rect hr = new Rect(280, 58, 400, 70);
-            GUI.Box(hr, GUIContent.none, stPanel);
-            GUI.Label(new Rect(hr.x, hr.y + 6, hr.width, 30), "<b>" + Ex.name + "  " + weight.ToString("0.#") + "kg</b>", stCenter);
-            GUI.Label(new Rect(hr.x, hr.y + 34, hr.width, 30), "<size=26><b>" + repsDone + "</b></size> / " + targetReps + "회", stCenter);
+            DrawLiftHeader();
 
             // 줄어드는 원 + 맞췄을 때 퍼지는 효과
             Vector2 left, right;
@@ -435,14 +437,16 @@ namespace IronPixel
             }
 
             // 균형 막대: 하얀 표시가 초록 안에 있으면 안전, 하늘색 선은 내 폰 기울기
-            Rect panel = new Rect(BenchMeterRect.x - 12, BenchMeterRect.y - 40, BenchMeterRect.width + 24, 84);
+            Rect m = BenchMeterRect;
+            Rect panel = new Rect(m.x - 12, m.y - 46, m.width + 24, m.height + 56);
             GUI.Box(panel, GUIContent.none, stPanel);
             string hint = TiltSensor.Active
                 ? "폰을 좌우로 <b>기울여</b> 바를 수평으로 · 원이 맞으면 <b>터치</b>"
-                : "<b>A/D</b> 또는 아래 막대 <b>드래그</b>로 기울이기 · <b>F/J</b>·클릭으로 원 치기";
-            GUI.Label(new Rect(panel.x, panel.y + 4, panel.width, 26), hint, stCenter);
+                : touchUi
+                    ? "아래 막대를 <b>드래그</b>해 바를 수평으로 · 원이 맞으면 <b>터치</b>"
+                    : "<b>A/D</b> 또는 아래 막대 <b>드래그</b>로 기울이기 · <b>F/J</b>·클릭으로 원 치기";
+            GUI.Label(new Rect(panel.x, panel.y + 8, panel.width, 28), "<size=18>" + hint + "</size>", stCenter);
 
-            Rect m = BenchMeterRect;
             Fill(m, new Color(0.08f, 0.06f, 0.1f));
             float cx = m.x + m.width * 0.5f, half = m.width * 0.5f;
             float bw = band / MaxBarAngle * half;
@@ -454,18 +458,15 @@ namespace IronPixel
             bool outside = Mathf.Abs(barAngle) > band;
             Fill(new Rect(bx - 4, m.y - 5, 8, m.height + 10), outside ? new Color(1f, 0.35f, 0.3f) : Color.white);
 
-            // 에너지/피로
-            GUI.Label(new Rect(16, 470, 200, 24), "<size=14>에너지</size>", stSmall);
-            Bar(new Rect(16, 494, 190, 14), s.energy / MaxEnergy, new Color(0.35f, 0.85f, 0.45f));
-            GUI.Label(new Rect(16, 510, 200, 24), "<size=14>피로 " + Mathf.RoundToInt(FatigueOf(Ex)) + "</size>", stSmall);
-
-            if (phase == Phase.Gauge && Btn(BenchStopRect, "그만하기 <size=14>(Esc)</size>")) StopSetEarly();
+            DrawEnergyFatigue();
+            if (phase == Phase.Gauge && Btn(BenchStopRect, "그만하기" + K("Esc"))) StopSetEarly();
         }
 
         void DrawBenchSetupExtras(Rect r)
         {
-            string state = TiltSensor.Active ? "<color=#8cff8c>센서 켜짐</color>" : "<color=#b8b0d0>센서 없음 (A/D·드래그)</color>";
-            if (Btn(r, "<size=13>" + state + "  ·  방향 반전: <b>" + (invertTilt ? "켬" : "끔") + "</b></size>"))
+            string state = TiltSensor.Active ? "<color=#8cff8c>센서 켜짐</color>"
+                : "<color=#b8b0d0>센서 없음 (" + (touchUi ? "막대 드래그" : "A/D·드래그") + ")</color>";
+            if (Btn(r, "<size=18>" + state + "  ·  방향 반전: <b>" + (invertTilt ? "켬" : "끔") + "</b></size>"))
             {
                 invertTilt = !invertTilt;
                 PlayerPrefs.SetInt(InvertKey, invertTilt ? 1 : 0);
