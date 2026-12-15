@@ -778,6 +778,21 @@ namespace IronPixel
 
         void DrawLifting()
         {
+            Rect stopBtn = new Rect(780, 474, 160, 44);
+            Rect liftBtn = new Rect(780, 376, 160, 88);
+
+            // 터치·클릭: 화면 어디든 손을 대는 순간 바로 들기 (떼는 순간이 아니라서 타이밍이 정확).
+            // 폰에는 Space 키가 없으니 이게 들기 버튼 역할. "그만하기" 버튼 위만 빼고.
+            if (phase == Phase.Gauge)
+            {
+                Event e = Event.current;
+                if (e.type == EventType.MouseDown && e.button == 0 && !stopBtn.Contains(e.mousePosition))
+                {
+                    Press();
+                    e.Use();
+                }
+            }
+
             Rect hr = new Rect(280, 58, 400, 70);
             GUI.Box(hr, GUIContent.none, stPanel);
             GUI.Label(new Rect(hr.x, hr.y + 6, hr.width, 30), "<b>" + Ex.name + "  " + weight.ToString("0.#") + "kg</b>", stCenter);
@@ -786,7 +801,7 @@ namespace IronPixel
             // 게이지
             Rect g = new Rect(230, 466, 500, 40);
             GUI.Box(new Rect(g.x - 8, g.y - 34, g.width + 16, g.height + 44), GUIContent.none, stPanel);
-            string hint = phase == Phase.Gauge ? "초록에 맞춰 <b>Space</b> 또는 클릭!" : (phase == Phase.Rep ? "영차…!" : "");
+            string hint = phase == Phase.Gauge ? "초록에 맞춰 <b>Space</b> · 클릭 · 터치!" : (phase == Phase.Rep ? "영차…!" : "");
             GUI.Label(new Rect(g.x, g.y - 30, g.width, 26), hint, stCenter);
             Fill(g, new Color(0.08f, 0.06f, 0.1f));
             DrawZone(g, zoneC, zoneW, new Color(1f, 0.6f, 0.2f, 0.85f));
@@ -794,14 +809,17 @@ namespace IronPixel
             DrawZone(g, zoneC, zoneW * 0.25f, new Color(0.75f, 1f, 0.5f));
             float nx = g.x + needle * g.width;
             Fill(new Rect(nx - 3, g.y - 6, 6, g.height + 12), phase == Phase.Gauge ? Color.white : new Color(1, 1, 1, 0.35f));
-            if (GUI.Button(g, GUIContent.none, GUIStyle.none)) Press();
+
+            // 폰에서 누를 곳이 보이도록 큰 들기 버튼 (실제 입력은 위의 화면 터치 처리가 받음)
+            if (phase == Phase.Gauge)
+                GUI.Box(liftBtn, "<size=30><b>들기!</b></size>\n<size=13>화면 어디든 터치</size>", stButton);
 
             // 에너지/피로
             GUI.Label(new Rect(16, 470, 200, 24), "<size=14>에너지</size>", stSmall);
             Bar(new Rect(16, 494, 190, 14), s.energy / MaxEnergy, new Color(0.35f, 0.85f, 0.45f));
             GUI.Label(new Rect(16, 510, 200, 24), "<size=14>피로 " + Mathf.RoundToInt(FatigueOf(Ex)) + "</size>", stSmall);
 
-            if (phase == Phase.Gauge && Btn(new Rect(780, 474, 160, 44), "그만하기 <size=14>(Esc)</size>")) StopSetEarly();
+            if (phase == Phase.Gauge && Btn(stopBtn, "그만하기 <size=14>(Esc)</size>")) StopSetEarly();
         }
 
         void DrawZone(Rect g, float c, float half, Color col)
@@ -874,7 +892,7 @@ namespace IronPixel
             GUI.Label(new Rect(r.x, r.y + 12, r.width, 36), "도움말", stBig);
             var lines = new List<string> {
                 "운동을 고르고 무게·반복 수를 정한 뒤 시작한다.",
-                "바늘이 <color=#8cff8c>초록</color>에 올 때 Space(또는 게이지 클릭). 가운데일수록 좋다.",
+                "바늘이 <color=#8cff8c>초록</color>에 올 때 Space(또는 화면 클릭·터치). 가운데일수록 좋다.",
                 "<color=#ffb060>주황</color> = 자세 무너짐(부상 위험↑), 바깥 = 실패.",
                 "무거울수록 초록이 좁아지고 바늘이 빨라진다. 힘이 다 빠지면 더 좁아진다.",
                 "<color=#ff7070>자기 한계보다 무거운 무게는 크게 다칠 수 있다.</color> 그날 첫 세트는 가볍게 워밍업!",
