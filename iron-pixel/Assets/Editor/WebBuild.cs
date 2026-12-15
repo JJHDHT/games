@@ -18,6 +18,13 @@ namespace IronPixel.EditorTools
         [MenuItem("Iron Pixel/Build Web")]
         public static void Build()
         {
+            // 가로 화면 전용 (앱으로 낼 때도 적용). 웹에서는 index.html 의 '가로로 돌려 주세요' 안내가 대신한다.
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/Main.unity" },

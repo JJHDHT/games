@@ -8,7 +8,7 @@ namespace IronPixel
     /// 그림은 160x90 픽셀 캔버스에 그려서 확대, UI는 IMGUI(960x540 가상 해상도).
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public class GymGame : MonoBehaviour
+    public partial class GymGame : MonoBehaviour
     {
         enum Mode { Gym, Setup, Lifting, Result, Injury, Sleep, Help, Goal }
         enum Phase { Gauge, Rep, Fail, Hurt }
@@ -40,7 +40,7 @@ namespace IronPixel
 
         SaveData s;
         PixelCanvas canvas;
-        Color32[] gymBg;
+        Color32[] gymBg, benchBg;
         Mode mode = Mode.Gym;
 
         int exIdx;
@@ -84,6 +84,10 @@ namespace IronPixel
             canvas = new PixelCanvas(PixelArt.W, PixelArt.H);
             PixelArt.DrawGym(canvas);
             gymBg = canvas.Snapshot();
+            BenchArt.DrawBackground(canvas);
+            benchBg = canvas.Snapshot();
+            canvas.Restore(gymBg);
+            invertTilt = PlayerPrefs.GetInt(InvertKey, 0) == 1;
             Load();
         }
 
@@ -113,6 +117,7 @@ namespace IronPixel
             if (resetArmedT > 0f) resetArmedT -= dt;
             shake = Mathf.Max(0f, shake - dt * 1.5f);
             if (mode == Mode.Lifting) UpdateLift(dt);
+            if (mode == Mode.Lifting && Bench && phase == Phase.Gauge) BenchPollInput();
             Render();
         }
 
@@ -178,6 +183,7 @@ namespace IronPixel
             setWasWarm = s.warmedUp[exIdx];
             for (int m = 0; m < Muscle.Count; m++) setGain[m] = 0f;
             mode = Mode.Lifting;
+            if (Bench) BenchStartSet();
             StartRep();
         }
 
@@ -199,13 +205,16 @@ namespace IronPixel
             needle = 0f; needleDir = 1f;
             curR = r; curOver = over;
             phase = Phase.Gauge;
+            if (Bench) BenchStartRep();
         }
 
         void UpdateLift(float dt)
         {
+            if (Bench) BenchBar(dt);
             switch (phase)
             {
                 case Phase.Gauge:
+                    if (Bench) { BenchUpdateRep(dt); break; }
                     needle += needleDir * needleSpeed * dt;
                     if (needle > 1f) { needle = Mathf.Clamp01(2f - needle); needleDir = -1f; }
                     else if (needle < 0f) { needle = Mathf.Clamp01(-needle); needleDir = 1f; }
@@ -228,11 +237,18 @@ namespace IronPixel
         void Press()
         {
             if (mode != Mode.Lifting || phase != Phase.Gauge) return;
+            if (Bench) return;   // 벤치는 줄어드는 원을 터치해서 진행 (GymGameBench.cs)
 
             float d = Mathf.Abs(needle - zoneC);
             Grade g = d <= zoneW * 0.25f ? Grade.Perfect
                     : d <= zoneW * 0.5f ? Grade.Good
                     : d <= zoneW ? Grade.Sloppy : Grade.Fail;
+            ApplyRep(g);
+        }
+
+        /// <summary>한 번의 반복 결과를 반영한다 (부상 판정·근성장·피로). 게이지 운동과 벤치 미니게임이 같이 쓴다.</summary>
+        void ApplyRep(Grade g)
+        {
             float r = curR;
 
             // 부상 확률
@@ -437,6 +453,13 @@ namespace IronPixel
         // ───────────────────────── 렌더 ─────────────────────────
         void Render()
         {
+            if (Bench && (mode == Mode.Setup || mode == Mode.Lifting || mode == Mode.Result || mode == Mode.Injury))
+            {
+                canvas.Restore(benchBg);
+                RenderBench();
+                canvas.Apply();
+                return;
+            }
             canvas.Restore(gymBg);
 
             LifterView v = new LifterView();
@@ -490,6 +513,7 @@ namespace IronPixel
             }
 
             PixelArt.DrawLifter(canvas, v);
+            if (mode == Mode.Lifting) FaceArt.DrawCam(canvas, FaceNow());
             canvas.Apply();
         }
 
@@ -586,7 +610,7 @@ namespace IronPixel
                     {
                         spaceHeld = true;
                         if (mode == Mode.Setup) StartSet();
-                        else if (mode == Mode.Lifting) Press();
+                        else if (mode == Mode.Lifting) { if (Bench) BenchTapNearest(); else Press(); }
                         else if (mode == Mode.Result || mode == Mode.Injury || mode == Mode.Sleep || mode == Mode.Help || mode == Mode.Goal)
                             CloseModal();
                     }
@@ -652,9 +676,10 @@ namespace IronPixel
             {
                 Color c = popColor; c.a = Mathf.Clamp01(popT * 2f);
                 GUI.color = new Color(0, 0, 0, c.a);
-                GUI.Label(new Rect(283, 143, 400, 60), pop, stPop);
+                Rect pr = Bench ? new Rect(20, 150, 340, 60) : new Rect(280, 140, 400, 60);
+                GUI.Label(new Rect(pr.x + 3, pr.y + 3, pr.width, pr.height), pop, stPop);
                 GUI.color = c;
-                GUI.Label(new Rect(280, 140, 400, 60), pop, stPop);
+                GUI.Label(pr, pop, stPop);
                 GUI.color = Color.white;
             }
 
@@ -774,10 +799,12 @@ namespace IronPixel
             if (Btn(new Rect(x, y, w, 46), "<b>시작</b>  <size=14>(Space)</size>")) StartSet();
             y += 52;
             if (Btn(new Rect(x, y, w, 38), "뒤로  <size=14>(Esc)</size>")) mode = Mode.Gym;
+            if (Bench) DrawBenchSetupExtras(new Rect(x, y + 44, w, 40));
         }
 
         void DrawLifting()
         {
+            if (Bench) { DrawLiftingBench(); return; }
             Rect stopBtn = new Rect(780, 474, 160, 44);
             Rect liftBtn = new Rect(780, 376, 160, 88);
 
@@ -892,9 +919,9 @@ namespace IronPixel
             GUI.Label(new Rect(r.x, r.y + 12, r.width, 36), "도움말", stBig);
             var lines = new List<string> {
                 "운동을 고르고 무게·반복 수를 정한 뒤 시작한다.",
-                "바늘이 <color=#8cff8c>초록</color>에 올 때 Space(또는 화면 클릭·터치). 가운데일수록 좋다.",
-                "<color=#ffb060>주황</color> = 자세 무너짐(부상 위험↑), 바깥 = 실패.",
-                "무거울수록 초록이 좁아지고 바늘이 빨라진다. 힘이 다 빠지면 더 좁아진다.",
+                "바늘이 <color=#8cff8c>초록</color>에 올 때 Space·클릭·터치. 가운데일수록 좋다. <color=#ffb060>주황</color> = 자세 무너짐(부상↑), 바깥 = 실패.",
+                "<b>벤치프레스</b>: 폰을 좌우로 <color=#8cff8c>기울여</color> 바를 수평으로, 줄어드는 원이 맞을 때 그쪽 <color=#8cff8c>화면을 터치</color>. (PC: A/D, F/J)",
+                "무거울수록 어렵고, 힘이 다 빠지면 더 어렵다.",
                 "<color=#ff7070>자기 한계보다 무거운 무게는 크게 다칠 수 있다.</color> 그날 첫 세트는 가볍게 워밍업!",
                 "근육은 <b>잠잘 때</b> 자란다. 식사를 하면 더 많이 자란다.",
                 "피로가 쌓이면 힘이 떨어지고 부상 위험이 커진다. 쉬는 날도 필요하다.",

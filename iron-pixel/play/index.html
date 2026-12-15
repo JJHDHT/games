@@ -162,5 +162,68 @@
       document.body.appendChild(script);
 
     </script>
-  </body>
+  <!-- iron-pixel-tilt -->
+<style>
+  #ip-tap, #ip-rotate {
+    position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483000;
+    display: none; align-items: center; justify-content: center; text-align: center;
+    background: rgba(20, 16, 30, 0.94); color: #fff; font-family: sans-serif; line-height: 1.5;
+    -webkit-user-select: none; user-select: none;
+  }
+  #ip-tap.show { display: flex; }
+  #ip-tap b, #ip-rotate b { font-size: 26px; display: block; margin-bottom: 8px; }
+  #ip-tap span, #ip-rotate span { font-size: 15px; color: #c9c1e0; }
+  #ip-rotate .ip-icon { font-size: 54px; display: block; margin-bottom: 10px; animation: ip-spin 2.4s ease-in-out infinite; }
+  @keyframes ip-spin { 0%, 25% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) { #ip-rotate { display: flex; } }
+</style>
+<div id="ip-tap"><div><b>IRON PIXEL</b><span>화면을 터치해서 시작<br>(폰 기울기 센서 사용을 허용해 주세요)</span></div></div>
+<div id="ip-rotate"><div><i class="ip-icon">&#x1F4F1;</i><b>폰을 가로로 돌려 주세요</b><span>가로 화면에서 플레이하는 게임이에요<br>(화면 회전 잠금이 켜져 있으면 꺼 주세요)</span></div></div>
+<script>
+  // 폰 기울기: 화면을 핸들처럼 돌린 각도(시계 방향이 +)를 window.IronPixelTilt.roll 에 넣는다.
+  // 중력 방향을 '화면 기준'으로 바꿔서 계산하므로 가로(왼쪽/오른쪽)·세로 어느 쪽으로 들어도 맞다.
+  (function () {
+    var T = window.IronPixelTilt = { valid: false, roll: 0, stamp: 0 };
+    var started = false;
+
+    function onOrientation(e) {
+      if (e.beta == null || e.gamma == null) return;
+      T.stamp = performance.now();
+      var b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      // 기기 좌표계에서 본 '위쪽' 방향
+      var ux = -Math.sin(g) * Math.cos(b), uy = Math.sin(b);
+      if (Math.sqrt(ux * ux + uy * uy) < 0.25) { T.valid = true; return; }   // 폰이 거의 눕혀 있으면 각도가 불안정 → 이전 값 유지
+      var th;
+      if (Math.abs(ux) >= Math.abs(uy)) th = Math.atan2((ux >= 0 ? 1 : -1) * uy, Math.abs(ux));   // 가로로 든 경우
+      else th = Math.atan2(-(uy >= 0 ? 1 : -1) * ux, Math.abs(uy));                                // 세로로 든 경우
+      T.roll = th * 180 / Math.PI;
+      T.valid = true;
+    }
+
+    function start() {
+      if (started) return;
+      started = true;
+      window.addEventListener('deviceorientation', onOrientation, true);
+    }
+
+    var D = window.DeviceOrientationEvent;
+    var tap = document.getElementById('ip-tap');
+    if (D && typeof D.requestPermission === 'function' && navigator.maxTouchPoints > 0) {
+      // 아이폰: 사용자가 직접 터치한 순간에만 허용 팝업을 띄울 수 있다.
+      tap.classList.add('show');
+      var ask = function () {
+        tap.removeEventListener('click', ask);
+        tap.removeEventListener('touchend', ask);
+        D.requestPermission().then(function (r) { if (r === 'granted') start(); })
+          .catch(function () { }).then(function () { tap.classList.remove('show'); });
+      };
+      tap.addEventListener('click', ask);
+      tap.addEventListener('touchend', ask);
+    } else if (D) {
+      start();   // 안드로이드·PC: 허용 화면 없이 바로 (PC는 값이 비어 있어 무시됨)
+    }
+  })();
+</script>
+
+</body>
 </html>
