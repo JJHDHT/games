@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "dlg_elder_thanks",
+  "_note": "퀘스트를 끝낸 뒤.",
+  "start": "thanks",
+  "nodes": [
+    {
+      "id": "thanks",
+      "speaker": "npc_elder",
+      "text": "덕분에 다들 다시 밭에 나가네. 고맙네."
+    }
+  ]
+}

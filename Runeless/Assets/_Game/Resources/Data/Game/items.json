@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "_note": "형식 예시. 실제 이야기와 수치가 정해지면 담당자가 바꾼다.",
+  "items": [
+    {
+      "id": "item_potion_small",
+      "type": "consumable",
+      "price": 10,
+      "effect": {
+        "type": "heal",
+        "amount": 30
+      }
+    },
+    {
+      "id": "item_wood_sword",
+      "type": "weapon",
+      "price": 50,
+      "stats": {
+        "atk": 3
+      }
+    }
+  ]
+}

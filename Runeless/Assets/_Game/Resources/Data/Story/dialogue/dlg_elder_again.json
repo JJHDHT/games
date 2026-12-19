@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "dlg_elder_again",
+  "_note": "한 번 거절한 뒤 다시 말을 걸었을 때.",
+  "start": "ask",
+  "nodes": [
+    {
+      "id": "ask",
+      "speaker": "npc_elder",
+      "text": "생각해 봤나? 들판의 슬라임 말일세.",
+      "choices": [
+        {
+          "text": "맡겨 주세요.",
+          "next": "accept",
+          "actions": [
+            {
+              "type": "startQuest",
+              "quest": "quest_slime_field"
+            }
+          ]
+        },
+        {
+          "text": "아직이요.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "speaker": "npc_elder",
+      "text": "든든하군. 세 마리면 충분하네."
+    }
+  ]
+}

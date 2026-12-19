@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "dlg_elder_intro",
+  "_note": "처음 말을 걸었을 때. 형식 예시. 실제 이야기와 수치가 정해지면 담당자가 바꾼다.",
+  "start": "hello",
+  "nodes": [
+    {
+      "id": "hello",
+      "speaker": "npc_elder",
+      "text": "처음 보는 얼굴이군. 마침 잘 왔네.",
+      "actions": [
+        {
+          "type": "setFlag",
+          "flag": "flag_met_elder"
+        }
+      ],
+      "next": "ask"
+    },
+    {
+      "id": "ask",
+      "speaker": "npc_elder",
+      "text": "들판에 슬라임이 늘어서 밭일을 못 하고 있네. 좀 도와주겠나?",
+      "choices": [
+        {
+          "text": "맡겨 주세요.",
+          "next": "accept",
+          "actions": [
+            {
+              "type": "startQuest",
+              "quest": "quest_slime_field"
+            }
+          ]
+        },
+        {
+          "text": "지금은 바빠요.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "speaker": "npc_elder",
+      "text": "고맙네! 세 마리만 쫓아 줘도 한숨 돌리겠어."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "_note": "형식 예시. 실제 이야기와 수치가 정해지면 담당자가 바꾼다.",
+  "quests": [
+    {
+      "id": "quest_slime_field",
+      "title": "들판의 슬라임",
+      "summary": "마을 밖 들판에 슬라임이 늘었다. 촌장의 부탁으로 정리한다.",
+      "giver": "npc_elder",
+      "steps": [
+        {
+          "id": "hunt",
+          "type": "defeat",
+          "enemy": "enemy_slime",
+          "count": 3,
+          "text": "슬라임 물리치기"
+        },
+        {
+          "id": "report",
+          "type": "talk",
+          "npc": "npc_elder",
+          "text": "촌장에게 알리기"
+        }
+      ],
+      "rewards": {
+        "exp": 30,
+        "gold": 50,
+        "items": [
+          {
+            "item": "item_potion_small",
+            "count": 2
+          }
+        ]
+      }
+    }
+  ]
+}

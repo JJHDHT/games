@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "_note": "형식 예시. 실제 이야기와 수치가 정해지면 담당자가 바꾼다.",
+  "npcs": [
+    {
+      "id": "npc_elder",
+      "name": "촌장 보람",
+      "dialogues": [
+        {
+          "id": "dlg_elder_thanks",
+          "if": {
+            "quest": "quest_slime_field",
+            "state": "done"
+          }
+        },
+        {
+          "id": "dlg_elder_report",
+          "if": {
+            "quest": "quest_slime_field",
+            "step": "report"
+          }
+        },
+        {
+          "id": "dlg_elder_waiting",
+          "if": {
+            "quest": "quest_slime_field",
+            "state": "active"
+          }
+        },
+        {
+          "id": "dlg_elder_again",
+          "if": {
+            "flag": "flag_met_elder"
+          }
+        },
+        {
+          "id": "dlg_elder_intro"
+        }
+      ]
+    }
+  ]
+}

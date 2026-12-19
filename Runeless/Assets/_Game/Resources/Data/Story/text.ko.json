@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "lang": "ko",
+  "_note": "아이템·적의 이름과 설명. 숫자는 {amount}처럼 필드 이름으로 쓴다.",
+  "entries": {
+    "item_potion_small.name": "작은 물약",
+    "item_potion_small.desc": "체력을 {amount} 회복한다.",
+    "item_wood_sword.name": "나무 검",
+    "item_wood_sword.desc": "손에 익은 연습용 검. 공격력 +{atk}",
+    "enemy_slime.name": "슬라임",
+    "enemy_bat.name": "박쥐"
+  }
+}

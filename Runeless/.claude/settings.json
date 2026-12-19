@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(unity status)",
+      "Bash(unity status *)",
+      "Bash(unity command)",
+      "Bash(unity command *)",
+      "Bash(unity test *)",
+      "Bash(py -3 Tools/validate_data.py)",
+      "Bash(py -3 Tools/validate_data.py *)",
+      "Bash(python Tools/validate_data.py)",
+      "Bash(python Tools/validate_data.py *)",
+      "Bash(python3 Tools/validate_data.py)",
+      "Bash(python3 Tools/validate_data.py *)",
+      "Bash(py -3 Tools/test_validate_data.py)",
+      "Bash(python Tools/test_validate_data.py)",
+      "Bash(python3 Tools/test_validate_data.py)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Bash(unity command console clear)",
+      "Bash(unity command console clear *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(rm -rf *)"
+    ]
+  },
+  "hooks": {
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/validate-data.sh\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

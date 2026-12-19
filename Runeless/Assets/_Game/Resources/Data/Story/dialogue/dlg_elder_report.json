@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "dlg_elder_report",
+  "_note": "보고 단계. 이 대화가 끝나면 talk 단계가 끝나고 보상을 받는다.",
+  "start": "surprised",
+  "nodes": [
+    {
+      "id": "surprised",
+      "speaker": "npc_elder",
+      "text": "벌써 다 쫓아냈다고? 대단하군!",
+      "next": "reward"
+    },
+    {
+      "id": "reward",
+      "speaker": "npc_elder",
+      "text": "약소하지만 받아 두게. 여행에 쓸모가 있을 걸세."
+    }
+  ]
+}
